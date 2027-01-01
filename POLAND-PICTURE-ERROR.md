@@ -102,6 +102,9 @@ those lights paint nothing. Clock, temperature, callsign and running text are se
 
 ### 3. Candidate fix: a P build with small sheets
 
+**Superseded by "P050 build" at the end.** The values 240 and 128 below do not work as written: one piece is 480 rows
+high, and the RSSI bars need 146.
+
 `Neon-Ultra-3.5/tools/fb2_fx.py`, line 58:
 
 ```python
@@ -136,6 +139,66 @@ Do not publish it as a fix before he has seen it work.
 
 Say that the files are for the **K (Enhanced)** models in the table, and that compiling the `.hmi` for a P or E panel is
 untested and currently shows "Show Picture Error!".
+
+## P050 build
+
+The tester's panel is an NX8048P050. The source changes are made; **nothing has been built or run yet**.
+
+### What changed (build tree)
+
+- `fb2-3.5/tools/fb2_fx.py`, class `Atlas`: a piece higher than `SHEET` is stored in slabs of `SHEET` rows, and a crop
+  that spans several slabs becomes one `xpic` per slab. `Lane.finish()` takes the list. A new assert stops the build if the
+  RSSI bars do not fit on the first sheet.
+- `fb2-5.0-p050/tools/size_cfg.py`: `SHEET = 160`.
+- K folders set no `SHEET`, and none of their pieces is higher than a sheet. By reading the code, their atlas and crops
+  come out the same; the K check below proves it or not.
+
+### Why 160
+
+- The 480 rows are the strips for the left and right sides of a box: `Lane.strip()` cuts them at the screen height.
+  Splitting them removes that limit.
+- The next limit is the RSSI bars, rows 102 to 146 of the first sheet. 160 is a round number just above.
+- If the panel unpacks a sheet from its top, one crop costs at most 160 rows instead of 778, about a fifth. With
+  480 it would be about three fifths.
+- Price: about 60 sheets instead of 12 (estimate), and one to three more `xpic` for a tall side. Each of those reads a
+  small sheet.
+
+### What to run
+
+```bash
+cd ~/builds/github/wpsd-nextion-fb1
+NX=~/builds/nxvenv/bin/nxwright; D=fb2-5.0-p050; R=~/downloads/nextion/render/$D
+(cd $D/tools && ~/builds/nxvenv/bin/python build.py) && $NX check $R &&
+rsync -a --delete $R/ $D/source/ &&
+$NX build $D/source $D/hmi/$D.hmi --overwrite --no-lock --no-backup &&
+$NX compile $D/source $D/tft/$D.tft --overwrite
+```
+
+K check, in a throwaway copy so that `fb2-5.0` stays untouched:
+
+```bash
+cp -r fb2-5.0 fb2-5.0-kcheck
+sed -i 's/^RENDER = "fb2-5.0"/RENDER = "fb2-5.0-kcheck"/' fb2-5.0-kcheck/tools/size_cfg.py
+(cd fb2-5.0-kcheck/tools && ~/builds/nxvenv/bin/python build.py)
+diff fb2-5.0/tools/fb2_layout.json fb2-5.0-kcheck/tools/fb2_layout.json
+cmp fb2-5.0/tools/out/pic-anim.png fb2-5.0-kcheck/tools/out/pic-anim.png
+```
+
+### What to expect
+
+- `checks: OK`, a line `atlas: pictures 303 to ...` with about 60 numbers, and `screen = "NX8048P050"` in
+  `$R/app.toml`. `nxwright check` should say 0/0.
+- K check: `diff` shows only the `name` line, `cmp` shows nothing.
+- `fb2-5.0-p050/hmi/fb2-5.0.hmi` and `tft/fb2-5.0.tft*` are copies of the **K** build. Do not send those. Send
+  `fb2-5.0-p050.hmi` and let him compile it in the Nextion Editor, as he did before.
+
+### Remaining risk
+
+- That sheet height causes the error is still a hypothesis, and we have no P panel. If the error stays, use the
+  "lights off" test in step 2 to see whether the crops are the cause at all.
+- It may still be slow: the home page makes as many crops per tick as before, or a few more. Then raise `fxtimer.tim`.
+- The badge that shows the answer to UNLINK is restored from the page plate, whose pieces are not made smaller. An error
+  only there would point to that.
 
 ## Still open on our side
 

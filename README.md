@@ -88,6 +88,10 @@ Details and the evidence: [POLAND-PICTURE-ERROR.md](POLAND-PICTURE-ERROR.md).
 
 If your panel is a P/E model:
 
+- **P-series 5.0" (NX8048P050) test build:** [Neon-Ultra-5.0-P050](Neon-Ultra-5.0-P050/README.md)
+  — a build for the P050 device with smaller atlas sheets (800×160). **Untested on a P panel** —
+  please report back whether the lights still show "Show Picture Error!".
+
 - **Static variant (no moving lights):** `5.0` and `7.0` have a `-nolights.hmi` beside the
   normal `.hmi` (`Neon-Ultra-5.0/hmi/Neon-Ultra-5.0-nolights.hmi`,
   `Neon-Ultra-7.0/hmi/Neon-Ultra-7.0-nolights.hmi`). Same theme and the same text, clock,
