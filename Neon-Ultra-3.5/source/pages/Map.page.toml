@@ -1,0 +1,562 @@
+[page]
+name = "Map"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+bco = "#000818"
+
+[[component]]
+name = "bg"
+type = "picture"
+x = 0
+y = 0
+w = 480
+h = 320
+pic = "picture-0330"
+
+[[component]]
+name = "fxtimer"
+type = "timer"
+
+[[component]]
+name = "mapnum"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 76
+
+[[component]]
+name = "mapabc"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 72
+
+[[component]]
+name = "mapsun"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 1600
+
+[[component]]
+name = "mapta"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "maptb"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "mapfar"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "mapsay"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "mapscr"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "mapstr"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 36
+
+[[component]]
+name = "mapdot"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "mapcal"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 10
+
+[[component]]
+name = "mapnam"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 44
+
+[[component]]
+name = "maplan"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "mapgo"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapbuild"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapkind"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mappic"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapland"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maptone"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapax"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapay"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapbx"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapby"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapcx"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapcy"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapn"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapsure"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapban"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maptax"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maptay"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maptaw"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maptbx"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maptby"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maptbw"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maptdx"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maptdy"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maptdw"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapoff"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapdraw"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapask"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapi"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapp"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapx"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapy"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapw"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maph"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapfr"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapto"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapu"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapl"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapr"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapq"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapt"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapnn"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapf"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapg"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mape"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapmin"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapflg"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "maplong"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "t2"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "scr"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "two"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 2
+
+[[component]]
+name = "lastclk"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "um"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ud"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uy"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uh"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ui"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "us"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uk"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "zu"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ua"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ub"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uc"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "zo"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "zt"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ul"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "un"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "t20"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "t21"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "t22"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "t23"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "cpuload"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mapback"
+type = "hotspot"
+x = 0
+y = 0
+w = 480
+h = 320
+
+[[component]]
+name = "S0"
+type = "hotspot"
+x = 0
+y = 0
+w = 2
+h = 2

@@ -74,7 +74,9 @@ ssh pi-star@<HOTSPOT-IP> 'sudo chmod 600 /etc/neon-ultra.conf'
 
 These are not done by the installer — set them in the hotspot's dashboard (see `SETUP.md`
 step 2 for the full list): Display = Nextion, layout ON7LDS L3, modem hardware (Pi-Star),
-modes enabled, D-Star module letter, Pi-Star `IdleBrightness=100`.
+modes enabled, D-Star module letter, Pi-Star `IdleBrightness=100`, the time zone. WPSD Palisade
+keeps its system clock on UTC all the same, so the helper sets the system to the zone of the dashboard
+after every start; to see what it did: `journalctl -t neon-ultra | grep 'time zone'`.
 
 ## 6. Test from the command line (optional)
 

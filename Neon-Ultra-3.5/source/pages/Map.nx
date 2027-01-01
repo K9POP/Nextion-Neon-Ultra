@@ -1,0 +1,893 @@
+on Map.load:
+  fxtimer.tim=200
+  mapask.val=100
+  mapsay.txt="LOOKING..."
+  mapban.val=254
+  mapdraw.val=1
+  if(maprow==1)
+  {
+    mapcal.txt=Callers.c1.txt
+    mapnam.txt=Callers.n1.txt
+    maplan.txt=Callers.k1.txt
+    mapflg.val=Callers.f1.pic
+  }
+  if(maprow==2)
+  {
+    mapcal.txt=Callers.c2.txt
+    mapnam.txt=Callers.n2.txt
+    maplan.txt=Callers.k2.txt
+    mapflg.val=Callers.f2.pic
+  }
+  if(maprow==3)
+  {
+    mapcal.txt=Callers.c3.txt
+    mapnam.txt=Callers.n3.txt
+    maplan.txt=Callers.k3.txt
+    mapflg.val=Callers.f3.pic
+  }
+  if(maprow==4)
+  {
+    mapcal.txt=Callers.c4.txt
+    mapnam.txt=Callers.n4.txt
+    maplan.txt=Callers.k4.txt
+    mapflg.val=Callers.f4.pic
+  }
+
+on fxtimer.timer:
+  clkt++
+  if(clkt>=5&&clkmo>0)
+  {
+    clkt=0
+    clkss++
+    if(clkss>=60)
+    {
+      clkss=0
+      clkmi++
+      if(clkmi>=60)
+      {
+        clkmi=0
+        clkhh++
+        if(clkhh>=24)
+        {
+          clkhh=0
+          clkdd++
+          um.val=clkmo
+          uy.val=clkyy
+          ul.val=31
+          if(um.val==4||um.val==6||um.val==9||um.val==11)
+          {
+            ul.val=30
+          }
+          if(um.val==2)
+          {
+            ul.val=28
+            un.val=uy.val%4
+            if(un.val==0)
+            {
+              ul.val=29
+            }
+          }
+          if(clkdd>ul.val)
+          {
+            clkdd=1
+            clkmo++
+            if(clkmo>12)
+            {
+              clkmo=1
+              clkyy++
+              if(clkyy>99)
+              {
+                clkyy=0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  if(t2.txt!=lastclk.txt)
+  {
+    lastclk.txt=t2.txt
+    clkt=0
+    clkmo=0
+    uk.val=0
+    spstr t2.txt,scr.txt," ",1
+    strlen scr.txt,ul.val
+    spstr t2.txt,scr.txt," ",0
+    strlen scr.txt,un.val
+    if(un.val==8||un.val==10)
+    {
+      uk.val=1
+    }
+    if(ul.val!=8)
+    {
+      uk.val=0
+    }
+    if(uk.val==1)
+    {
+      clkor=1
+      if(MMDVM.tz_ord.val==3)
+      {
+        clkor=3
+        un.val-=8
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,uy.val,0,0
+        un.val+=3
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,um.val,0,0
+        un.val+=3
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,ud.val,0,0
+      }
+      if(MMDVM.tz_ord.val!=3)
+      {
+        substr scr.txt,two.txt,0,2
+        covx two.txt,um.val,0,0
+        substr scr.txt,two.txt,3,2
+        covx two.txt,ud.val,0,0
+        un.val-=2
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,uy.val,0,0
+        if(MMDVM.tz_ord.val==2&&ud.val<=12)
+        {
+          clkor=2
+        }
+        if(um.val>12)
+        {
+          clkor=2
+        }
+        if(clkor==2)
+        {
+          un.val=um.val
+          um.val=ud.val
+          ud.val=un.val
+        }
+      }
+      spstr t2.txt,scr.txt," ",1
+      substr scr.txt,two.txt,0,2
+      covx two.txt,uh.val,0,0
+      substr scr.txt,two.txt,3,2
+      covx two.txt,ui.val,0,0
+      substr scr.txt,two.txt,6,2
+      covx two.txt,us.val,0,0
+      spstr t2.txt,scr.txt," ",2
+      substr scr.txt,two.txt,0,1
+      zu.val=0
+      if(two.txt=="A"||two.txt=="a")
+      {
+        zu.val=1
+        if(uh.val==12)
+        {
+          uh.val=0
+        }
+      }
+      if(two.txt=="P"||two.txt=="p")
+      {
+        zu.val=1
+        if(uh.val<12)
+        {
+          uh.val+=12
+        }
+      }
+      if(MMDVM.tz_src.val==1)
+      {
+        zu.val=0
+      }
+      if(MMDVM.tz_src.val==2)
+      {
+        zu.val=1
+      }
+      if(um.val<1||um.val>12||ud.val<1||ud.val>31||uh.val>23||ui.val>59)
+      {
+        uk.val=0
+      }
+    }
+    if(uk.val==1)
+    {
+      if(zu.val==1&&MMDVM.tz_abbr.txt!="")
+      {
+        zo.val=MMDVM.tz_off.val
+        zt.val=uh.val*60
+        zt.val+=ui.val
+        zt.val+=zo.val
+        if(zt.val>=1440)
+        {
+          zt.val-=1440
+          ud.val++
+          ul.val=31
+          if(um.val==4||um.val==6||um.val==9||um.val==11)
+          {
+            ul.val=30
+          }
+          if(um.val==2)
+          {
+            ul.val=28
+            un.val=uy.val%4
+            if(un.val==0)
+            {
+              ul.val=29
+            }
+          }
+          if(ud.val>ul.val)
+          {
+            ud.val=1
+            um.val++
+            if(um.val>12)
+            {
+              um.val=1
+              uy.val++
+              if(uy.val>99)
+              {
+                uy.val=0
+              }
+            }
+          }
+        }
+        if(zt.val<0)
+        {
+          zt.val+=1440
+          ud.val--
+          if(ud.val<1)
+          {
+            um.val--
+            if(um.val<1)
+            {
+              um.val=12
+              uy.val--
+              if(uy.val<0)
+              {
+                uy.val=99
+              }
+            }
+            ul.val=31
+            if(um.val==4||um.val==6||um.val==9||um.val==11)
+            {
+              ul.val=30
+            }
+            if(um.val==2)
+            {
+              ul.val=28
+              un.val=uy.val%4
+              if(un.val==0)
+              {
+                ul.val=29
+              }
+            }
+            ud.val=ul.val
+          }
+        }
+        uh.val=zt.val/60
+        ui.val=zt.val%60
+        zu.val=0
+      }
+      if(zu.val==0)
+      {
+        clkmo=um.val
+        clkdd=ud.val
+        clkyy=uy.val
+        clkhh=uh.val
+        clkmi=ui.val
+        clkss=us.val
+        clkzo=9999
+        if(MMDVM.tz_abbr.txt!="")
+        {
+          clkzo=MMDVM.tz_off.val
+        }
+      }
+    }
+  }
+  if(mapgo.val>0)
+  {
+    mapq.val=mapgo.val
+    mapgo.val=0
+    if(mapq.val==maprow)
+    {
+      mapask.val=0
+      substr mapnum.txt,mapscr.txt,0,5
+      covx mapscr.txt,mapbuild.val,0,0
+      mapdraw.val=2
+      if(mapbuild.val!=40001)
+      {
+        mapsay.txt="UPDATE HELPER"
+        mapban.val=254
+        mapdraw.val=1
+      }
+    }
+    mapq.val-=10
+    if(mapq.val==maprow)
+    {
+      mapask.val=0
+      mapban.val=254
+      mapdraw.val=1
+    }
+  }
+  if(mapask.val>0)
+  {
+    mapask.val--
+    if(mapask.val==0)
+    {
+      mapsay.txt="NO ANSWER"
+      mapdraw.val=1
+    }
+  }
+  if(mapdraw.val==1)
+  {
+    mapdraw.val=0
+    mapoff.val=0
+    pic 0,0,330
+    xstr 6,mapban.val,468,62,67,67,0,0,0,3,"AB"
+    xstr 6,mapban.val,468,62,67,11224,0,0,0,3,"CD"
+    xstr 92,mapban.val,190,62,67,44162,0,0,0,3,"E"
+    if(mapflg.val!=19)
+    {
+      mapy.val=mapban.val+6
+      pic 14,mapy.val,mapflg.val
+    }
+    mapy.val=mapban.val+15
+    xstr 92,mapy.val,190,31,20,52643,0,1,1,3,mapcal.txt
+    xstr 92,mapy.val,190,31,24,61204,0,1,1,3,mapcal.txt
+    strlen mapnam.txt,mapw.val
+    if(mapw.val<=15)
+    {
+      mapy.val=mapban.val+3
+      xstr 289,mapy.val,178,24,1,67,0,0,1,3,mapnam.txt
+      mapy.val--
+      xstr 288,mapy.val,178,24,1,65503,0,0,1,3,mapnam.txt
+    }
+    if(mapw.val>15)
+    {
+      mapy.val=mapban.val+7
+      xstr 289,mapy.val,178,16,0,67,0,0,1,3,mapnam.txt
+      mapy.val--
+      xstr 288,mapy.val,178,16,0,65503,0,0,1,3,mapnam.txt
+    }
+    mapy.val=mapban.val+27
+    xstr 289,mapy.val,178,16,0,67,0,0,1,3,maplan.txt
+    mapy.val--
+    xstr 288,mapy.val,178,16,0,42524,0,0,1,3,maplan.txt
+    mapy.val=mapban.val+44
+    xstr 289,mapy.val,178,16,0,67,0,0,1,3,mapsay.txt
+    mapy.val--
+    xstr 288,mapy.val,178,16,0,11871,0,0,1,3,mapsay.txt
+    mapy.val=mapban.val+44
+    xstr 289,mapy.val,178,16,0,67,0,2,1,3,"TAP: BACK"
+    mapy.val--
+    xstr 288,mapy.val,178,16,0,34138,0,2,1,3,"TAP: BACK"
+  }
+  if(mapdraw.val==2)
+  {
+    mapdraw.val=0
+    substr mapnum.txt,mapscr.txt,0,5
+    covx mapscr.txt,mapbuild.val,0,0
+    substr mapnum.txt,mapscr.txt,5,1
+    covx mapscr.txt,mapkind.val,0,0
+    substr mapnum.txt,mapscr.txt,6,2
+    covx mapscr.txt,mappic.val,0,0
+    substr mapnum.txt,mapscr.txt,8,5
+    covx mapscr.txt,mapland.val,0,0
+    substr mapnum.txt,mapscr.txt,13,5
+    covx mapscr.txt,maptone.val,0,0
+    substr mapnum.txt,mapscr.txt,18,3
+    covx mapscr.txt,mapax.val,0,0
+    substr mapnum.txt,mapscr.txt,21,3
+    covx mapscr.txt,mapay.val,0,0
+    substr mapnum.txt,mapscr.txt,24,3
+    covx mapscr.txt,mapbx.val,0,0
+    substr mapnum.txt,mapscr.txt,27,3
+    covx mapscr.txt,mapby.val,0,0
+    substr mapnum.txt,mapscr.txt,30,4
+    covx mapscr.txt,mapcx.val,0,0
+    substr mapnum.txt,mapscr.txt,34,4
+    covx mapscr.txt,mapcy.val,0,0
+    substr mapnum.txt,mapscr.txt,38,3
+    covx mapscr.txt,mapn.val,0,0
+    substr mapnum.txt,mapscr.txt,41,1
+    covx mapscr.txt,mapsure.val,0,0
+    substr mapnum.txt,mapscr.txt,42,3
+    covx mapscr.txt,mapban.val,0,0
+    substr mapnum.txt,mapscr.txt,45,3
+    covx mapscr.txt,maptax.val,0,0
+    substr mapnum.txt,mapscr.txt,48,3
+    covx mapscr.txt,maptay.val,0,0
+    substr mapnum.txt,mapscr.txt,51,3
+    covx mapscr.txt,maptaw.val,0,0
+    substr mapnum.txt,mapscr.txt,54,3
+    covx mapscr.txt,maptbx.val,0,0
+    substr mapnum.txt,mapscr.txt,57,3
+    covx mapscr.txt,maptby.val,0,0
+    substr mapnum.txt,mapscr.txt,60,3
+    covx mapscr.txt,maptbw.val,0,0
+    substr mapnum.txt,mapscr.txt,63,3
+    covx mapscr.txt,maptdx.val,0,0
+    substr mapnum.txt,mapscr.txt,66,3
+    covx mapscr.txt,maptdy.val,0,0
+    substr mapnum.txt,mapscr.txt,69,3
+    covx mapscr.txt,maptdw.val,0,0
+    substr mapnum.txt,mapscr.txt,72,4
+    covx mapscr.txt,mapoff.val,0,0
+    mapcx.val-=1000
+    mapcy.val-=1000
+    mapl.val=0
+    mapr.val=480
+    if(mapkind.val==0)
+    {
+      mapl.val=80
+      mapr.val=400
+    }
+    strlen mapsun.txt,maplong.val
+    if(mapkind.val==0)
+    {
+      pic 0,0,330
+    }
+    if(mapkind.val==1&&mapsun.txt!="D")
+    {
+      fill 0,0,480,320,34
+    }
+    if(mapkind.val==1&&mapsun.txt=="D")
+    {
+      mapp.val=mappic.val+331
+      pic 0,0,mapp.val
+    }
+    if(mapkind.val==3)
+    {
+      fill 0,0,480,320,34
+      substr mapabc.txt,mapscr.txt,0,3
+      xstr 0,0,480,160,63,2313,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,3,3
+      xstr 0,160,480,160,63,2313,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,12,3
+      xstr 0,0,480,160,63,11159,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,15,3
+      xstr 0,160,480,160,63,11159,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,18,3
+      xstr 0,0,480,160,63,65101,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,21,3
+      xstr 0,160,480,160,63,65101,0,0,0,3,mapscr.txt
+    }
+    if(mapkind.val<2&&mapsun.txt!="D")
+    {
+      substr mapabc.txt,mapscr.txt,0,3
+      xstr 0,0,480,160,63,2313,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,3,3
+      xstr 0,160,480,160,63,2313,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,12,3
+      xstr 0,0,480,160,63,11159,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,15,3
+      xstr 0,160,480,160,63,11159,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,18,3
+      xstr 0,0,480,160,63,65101,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,21,3
+      xstr 0,160,480,160,63,65101,0,0,0,3,mapscr.txt
+    }
+    if(mapkind.val<2&&maplong.val>1)
+    {
+      mapp.val=mappic.val+331
+      mapi.val=0
+      while(mapi.val<64)
+      {
+        mapy.val=mapi.val*5
+        mapq.val=mapi.val*2
+        spstr mapsun.txt,mapstr.txt,"/",mapq.val
+        substr mapstr.txt,mapscr.txt,0,3
+        covx mapscr.txt,mapfr.val,0,0
+        substr mapstr.txt,mapscr.txt,3,3
+        covx mapscr.txt,mapto.val,0,0
+        if(mapto.val==0)
+        {
+        }
+        if(mapto.val>0&&mapfr.val<mapto.val)
+        {
+          mapx.val=mapfr.val
+          mapw.val=mapto.val-mapfr.val
+          if(mapw.val>0)
+          {
+            mapt.val=mapx.val-mapl.val
+            xpic mapx.val,mapy.val,mapw.val,5,mapt.val,mapy.val,mapp.val
+          }
+        }
+        if(mapto.val>0&&mapfr.val>=mapto.val)
+        {
+          mapx.val=mapl.val
+          mapw.val=mapto.val-mapl.val
+          if(mapw.val>0)
+          {
+            mapt.val=mapx.val-mapl.val
+            xpic mapx.val,mapy.val,mapw.val,5,mapt.val,mapy.val,mapp.val
+          }
+          mapx.val=mapfr.val
+          mapw.val=mapr.val-mapfr.val
+          if(mapw.val>0)
+          {
+            mapt.val=mapx.val-mapl.val
+            xpic mapx.val,mapy.val,mapw.val,5,mapt.val,mapy.val,mapp.val
+          }
+        }
+        mape.val=mapr.val
+        if(mapfr.val<mapto.val)
+        {
+          mape.val=mapto.val
+        }
+        strlen mapstr.txt,mapu.val
+        if(mapu.val>6)
+        {
+          mapu.val-=6
+          substr mapstr.txt,mapstr.txt,6,mapu.val
+          mapx.val=mapfr.val
+          mapw.val=mape.val-mapfr.val
+          if(mapw.val>0)
+          {
+            xstr mapx.val,mapy.val,mapw.val,5,64,102,0,0,0,3,mapstr.txt
+          }
+        }
+        mapq.val++
+        spstr mapsun.txt,mapstr.txt,"/",mapq.val
+        strlen mapstr.txt,mapu.val
+        if(mapu.val>3)
+        {
+          substr mapstr.txt,mapscr.txt,0,3
+          covx mapscr.txt,mape.val,0,0
+          mapu.val-=3
+          substr mapstr.txt,mapstr.txt,3,mapu.val
+          mapx.val=mape.val
+          mapw.val=mapto.val-mape.val
+          if(mapw.val>0)
+          {
+            xstr mapx.val,mapy.val,mapw.val,5,64,102,0,0,0,3,mapstr.txt
+          }
+        }
+        mapi.val++
+      }
+    }
+    if(mapkind.val==2||mapkind.val==4)
+    {
+      fill 0,0,480,320,2381
+      substr mapabc.txt,mapscr.txt,0,3
+      xstr 0,0,480,160,63,mapland.val,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,3,3
+      xstr 0,160,480,160,63,mapland.val,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,6,3
+      xstr 0,0,480,160,63,maptone.val,0,0,0,3,mapscr.txt
+      substr mapabc.txt,mapscr.txt,9,3
+      xstr 0,160,480,160,63,maptone.val,0,0,0,3,mapscr.txt
+      if(mapkind.val==2)
+      {
+        substr mapabc.txt,mapscr.txt,12,3
+        xstr 0,0,480,160,63,32479,0,0,0,3,mapscr.txt
+        substr mapabc.txt,mapscr.txt,15,3
+        xstr 0,160,480,160,63,32479,0,0,0,3,mapscr.txt
+        substr mapabc.txt,mapscr.txt,18,3
+        xstr 0,0,480,160,63,54899,0,0,0,3,mapscr.txt
+        substr mapabc.txt,mapscr.txt,21,3
+        xstr 0,160,480,160,63,54899,0,0,0,3,mapscr.txt
+      }
+      if(mapkind.val==4)
+      {
+        mapi.val=0
+        while(mapi.val<64)
+        {
+          mapy.val=mapi.val*5
+          mapq.val=mapi.val*2
+          spstr mapsun.txt,mapstr.txt,"/",mapq.val
+          substr mapstr.txt,mapscr.txt,0,3
+          covx mapscr.txt,mapfr.val,0,0
+          substr mapstr.txt,mapscr.txt,3,3
+          covx mapscr.txt,mapto.val,0,0
+          if(mapto.val==0)
+          {
+            mapx.val=mapl.val
+            mapw.val=mapr.val-mapl.val
+            if(mapw.val>0)
+            {
+              xstr mapx.val,mapy.val,mapw.val,5,65,34,0,0,0,3,"------------------------------"
+            }
+          }
+          if(mapto.val>0&&mapfr.val<mapto.val)
+          {
+            mapx.val=mapl.val
+            mapw.val=mapfr.val-mapl.val
+            if(mapw.val>0)
+            {
+              xstr mapx.val,mapy.val,mapw.val,5,65,34,0,0,0,3,"------------------------------"
+            }
+            mapx.val=mapto.val
+            mapw.val=mapr.val-mapto.val
+            if(mapw.val>0)
+            {
+              xstr mapx.val,mapy.val,mapw.val,5,65,34,0,0,0,3,"------------------------------"
+            }
+          }
+          if(mapto.val>0&&mapfr.val>=mapto.val)
+          {
+            mapx.val=mapto.val
+            mapw.val=mapfr.val-mapto.val
+            if(mapw.val>0)
+            {
+              xstr mapx.val,mapy.val,mapw.val,5,65,34,0,0,0,3,"------------------------------"
+            }
+          }
+          mape.val=mapr.val
+          if(mapfr.val<mapto.val)
+          {
+            mape.val=mapto.val
+          }
+          strlen mapstr.txt,mapu.val
+          if(mapu.val>6)
+          {
+            mapu.val-=6
+            substr mapstr.txt,mapstr.txt,6,mapu.val
+            mapx.val=mapfr.val
+            mapw.val=mape.val-mapfr.val
+            if(mapw.val>0)
+            {
+              xstr mapx.val,mapy.val,mapw.val,5,65,34,0,0,0,3,mapstr.txt
+            }
+          }
+          mapq.val++
+          spstr mapsun.txt,mapstr.txt,"/",mapq.val
+          strlen mapstr.txt,mapu.val
+          if(mapu.val>3)
+          {
+            substr mapstr.txt,mapscr.txt,0,3
+            covx mapscr.txt,mape.val,0,0
+            mapu.val-=3
+            substr mapstr.txt,mapstr.txt,3,mapu.val
+            mapx.val=mape.val
+            mapw.val=mapto.val-mape.val
+            if(mapw.val>0)
+            {
+              xstr mapx.val,mapy.val,mapw.val,5,65,34,0,0,0,3,mapstr.txt
+            }
+          }
+          mapi.val++
+        }
+        substr mapabc.txt,mapscr.txt,12,3
+        xstr 0,0,480,160,63,32479,0,0,0,3,mapscr.txt
+        substr mapabc.txt,mapscr.txt,15,3
+        xstr 0,160,480,160,63,32479,0,0,0,3,mapscr.txt
+        substr mapabc.txt,mapscr.txt,18,3
+        xstr 0,0,480,160,63,65101,0,0,0,3,mapscr.txt
+        substr mapabc.txt,mapscr.txt,21,3
+        xstr 0,160,480,160,63,65101,0,0,0,3,mapscr.txt
+      }
+    }
+    mapnn.val=mapn.val*mapn.val
+    mapt.val=0
+    while(mapt.val<=mapn.val)
+    {
+      mapq.val=mapn.val-mapt.val
+      mapf.val=mapq.val*mapq.val
+      mapg.val=mapq.val*mapt.val
+      mapg.val=mapg.val*2
+      mape.val=mapt.val*mapt.val
+      mapx.val=mapax.val*mapf.val
+      mapw.val=mapcx.val*mapg.val
+      mapx.val+=mapw.val
+      mapw.val=mapbx.val*mape.val
+      mapx.val+=mapw.val
+      mapx.val=mapx.val*4
+      mapx.val=mapx.val/mapnn.val
+      mapy.val=mapay.val*mapf.val
+      mapw.val=mapcy.val*mapg.val
+      mapy.val+=mapw.val
+      mapw.val=mapby.val*mape.val
+      mapy.val+=mapw.val
+      mapy.val=mapy.val*4
+      mapy.val=mapy.val/mapnn.val
+      mapx.val=mapx.val/4
+      mapx.val-=11
+      mapy.val=mapy.val/4
+      mapy.val-=11
+      xstr mapx.val,mapy.val,23,23,66,63957,0,0,0,3,"0"
+      mapt.val+=3
+    }
+    mapdot.txt="ABCDEFGHIJKLMNOP"
+    mapt.val=0
+    while(mapt.val<=mapn.val)
+    {
+      mapq.val=mapn.val-mapt.val
+      mapf.val=mapq.val*mapq.val
+      mapg.val=mapq.val*mapt.val
+      mapg.val=mapg.val*2
+      mape.val=mapt.val*mapt.val
+      mapx.val=mapax.val*mapf.val
+      mapw.val=mapcx.val*mapg.val
+      mapx.val+=mapw.val
+      mapw.val=mapbx.val*mape.val
+      mapx.val+=mapw.val
+      mapx.val=mapx.val*4
+      mapx.val=mapx.val/mapnn.val
+      mapy.val=mapay.val*mapf.val
+      mapw.val=mapcy.val*mapg.val
+      mapy.val+=mapw.val
+      mapw.val=mapby.val*mape.val
+      mapy.val+=mapw.val
+      mapy.val=mapy.val*4
+      mapy.val=mapy.val/mapnn.val
+      mapw.val=mapx.val%4
+      maph.val=mapy.val%4
+      maph.val=maph.val*4
+      mapw.val+=maph.val
+      substr mapdot.txt,mapscr.txt,mapw.val,1
+      mapx.val=mapx.val/4
+      mapx.val-=11
+      mapy.val=mapy.val/4
+      mapy.val-=11
+      xstr mapx.val,mapy.val,23,23,66,63957,0,0,0,3,mapscr.txt
+      mapt.val+=1
+    }
+    mapdot.txt="abcdefghijklmnop"
+    mapt.val=0
+    while(mapt.val<=mapn.val)
+    {
+      mapq.val=mapn.val-mapt.val
+      mapf.val=mapq.val*mapq.val
+      mapg.val=mapq.val*mapt.val
+      mapg.val=mapg.val*2
+      mape.val=mapt.val*mapt.val
+      mapx.val=mapax.val*mapf.val
+      mapw.val=mapcx.val*mapg.val
+      mapx.val+=mapw.val
+      mapw.val=mapbx.val*mape.val
+      mapx.val+=mapw.val
+      mapx.val=mapx.val*4
+      mapx.val=mapx.val/mapnn.val
+      mapy.val=mapay.val*mapf.val
+      mapw.val=mapcy.val*mapg.val
+      mapy.val+=mapw.val
+      mapw.val=mapby.val*mape.val
+      mapy.val+=mapw.val
+      mapy.val=mapy.val*4
+      mapy.val=mapy.val/mapnn.val
+      mapw.val=mapx.val%4
+      maph.val=mapy.val%4
+      maph.val=maph.val*4
+      mapw.val+=maph.val
+      substr mapdot.txt,mapscr.txt,mapw.val,1
+      mapx.val=mapx.val/4
+      mapx.val-=11
+      mapy.val=mapy.val/4
+      mapy.val-=11
+      xstr mapx.val,mapy.val,23,23,66,65182,0,0,0,3,mapscr.txt
+      mapt.val+=1
+    }
+    if(mapsure.val==0)
+    {
+      mapx.val=mapbx.val-11
+      mapy.val=mapby.val-11
+      xstr mapx.val,mapy.val,23,23,66,65287,0,0,0,3,"2"
+    }
+    if(mapsure.val==1)
+    {
+      mapx.val=mapbx.val-11
+      mapy.val=mapby.val-11
+      xstr mapx.val,mapy.val,23,23,66,65287,0,0,0,3,"1"
+    }
+    mapx.val=mapax.val-11
+    mapy.val=mapay.val-11
+    xstr mapx.val,mapy.val,23,23,66,11871,0,0,0,3,"1"
+    if(maptaw.val>0)
+    {
+      maph.val=18
+      if(mapoff.val>0)
+      {
+        maph.val+=20
+      }
+      fill maptax.val,maptay.val,maptaw.val,maph.val,133
+      xstr maptax.val,maptay.val,maptaw.val,18,4,11871,133,1,1,1,mapta.txt
+      mapx.val=maptax.val+maptaw.val
+      mapx.val--
+      mapy.val=maptay.val+maph.val
+      mapy.val--
+      draw maptax.val,maptay.val,mapx.val,mapy.val,4977
+    }
+    if(maptbw.val>0)
+    {
+      maph.val=18
+      if(mapoff.val>0)
+      {
+        maph.val+=20
+      }
+      fill maptbx.val,maptby.val,maptbw.val,maph.val,133
+      xstr maptbx.val,maptby.val,maptbw.val,18,4,65287,133,1,1,1,maptb.txt
+      mapx.val=maptbx.val+maptbw.val
+      mapx.val--
+      mapy.val=maptby.val+maph.val
+      mapy.val--
+      draw maptbx.val,maptby.val,mapx.val,mapy.val,35811
+    }
+    if(maptdw.val>0)
+    {
+      xstr maptdx.val,maptdy.val,maptdw.val,24,5,65053,133,1,1,1,mapfar.txt
+      mapx.val=maptdx.val+maptdw.val
+      mapx.val--
+      mapy.val=maptdy.val+24
+      mapy.val--
+      draw maptdx.val,maptdy.val,mapx.val,mapy.val,35051
+    }
+    xstr 6,mapban.val,468,62,67,67,0,0,0,3,"AB"
+    xstr 6,mapban.val,468,62,67,11224,0,0,0,3,"CD"
+    xstr 92,mapban.val,190,62,67,44162,0,0,0,3,"E"
+    if(mapflg.val!=19)
+    {
+      mapy.val=mapban.val+6
+      pic 14,mapy.val,mapflg.val
+    }
+    mapy.val=mapban.val+15
+    xstr 92,mapy.val,190,31,20,52643,0,1,1,3,mapcal.txt
+    xstr 92,mapy.val,190,31,24,61204,0,1,1,3,mapcal.txt
+    strlen mapnam.txt,mapw.val
+    if(mapw.val<=15)
+    {
+      mapy.val=mapban.val+3
+      xstr 289,mapy.val,178,24,1,67,0,0,1,3,mapnam.txt
+      mapy.val--
+      xstr 288,mapy.val,178,24,1,65503,0,0,1,3,mapnam.txt
+    }
+    if(mapw.val>15)
+    {
+      mapy.val=mapban.val+7
+      xstr 289,mapy.val,178,16,0,67,0,0,1,3,mapnam.txt
+      mapy.val--
+      xstr 288,mapy.val,178,16,0,65503,0,0,1,3,mapnam.txt
+    }
+    mapy.val=mapban.val+27
+    xstr 289,mapy.val,178,16,0,67,0,0,1,3,maplan.txt
+    mapy.val--
+    xstr 288,mapy.val,178,16,0,42524,0,0,1,3,maplan.txt
+    mapy.val=mapban.val+44
+    xstr 289,mapy.val,178,16,0,67,0,0,1,3,mapfar.txt
+    mapy.val--
+    xstr 288,mapy.val,178,16,0,11871,0,0,1,3,mapfar.txt
+    mapy.val=mapban.val+44
+    xstr 289,mapy.val,178,16,0,67,0,2,1,3,"TAP: BACK"
+    mapy.val--
+    xstr 288,mapy.val,178,16,0,34138,0,2,1,3,"TAP: BACK"
+    mapmin.val=99
+  }
+  if(mapoff.val>0&&clkmo>0)
+  {
+    if(mapmin.val!=clkmi)
+    {
+      mapmin.val=clkmi
+      un.val=clkhh
+      covx un.val,mapscr.txt,2,0
+      mapscr.txt+=":"
+      un.val=clkmi
+      covx un.val,two.txt,2,0
+      mapscr.txt+=two.txt
+      mapx.val=maptax.val+1
+      mapy.val=maptay.val+16
+      mapw.val=maptaw.val-2
+      if(maptaw.val>0)
+      {
+        fill mapx.val,mapy.val,mapw.val,21,133
+        mapy.val-=2
+        xstr mapx.val,mapy.val,mapw.val,24,5,16333,0,1,1,3,mapscr.txt
+      }
+      mapq.val=clkhh*60
+      mapq.val+=clkmi
+      mapq.val+=mapoff.val
+      mapq.val=mapq.val%1440
+      mapt.val=mapq.val/60
+      mapu.val=mapq.val%60
+      un.val=mapt.val
+      covx un.val,mapscr.txt,2,0
+      mapscr.txt+=":"
+      un.val=mapu.val
+      covx un.val,two.txt,2,0
+      mapscr.txt+=two.txt
+      mapx.val=maptbx.val+1
+      mapy.val=maptby.val+16
+      mapw.val=maptbw.val-2
+      if(maptbw.val>0)
+      {
+        fill mapx.val,mapy.val,mapw.val,21,133
+        mapy.val-=2
+        xstr mapx.val,mapy.val,mapw.val,24,5,16333,0,1,1,3,mapscr.txt
+      }
+    }
+  }
+
+on mapback.up:
+  maprow=9
+  page Callers

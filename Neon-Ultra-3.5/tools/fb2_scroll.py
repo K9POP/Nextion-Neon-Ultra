@@ -1,0 +1,231 @@
+"""Texts that are wider than their box run through it, as on a news ticker.
+
+The panel has no command that measures a text.  For Roboto Mono it is enough to count: every
+character is equally wide.  For Jost a text of up to `limit` characters, the box divided by the
+widest glyph, fits whatever it says.  Of a longer one the panel adds up the widths, once, when the
+text is new: spstr finds the place of a character in a list sorted by width.  So a text runs if, and
+only if, it would be cut.
+
+The project is in UTF-8, so strlen, substr and spstr count letters, whatever bytes they take, and never cut one.  Only
+txt_maxl counts bytes: a text that is too long for its component loses the rest, and half a letter may stay.  So a
+component that takes a name has two bytes for each letter (FREE), and what is put into a running text is cut before, by letters.
+
+The field of the host is only read.  The moving text is in a second text component, MARK + number,
+with the same box, font and colours.  It lies below the field in the component list, so when the
+page opens the field is on top.  After that whoever was written last is on top: the panel draws a
+component alone when its text changes.  A new text of the host therefore shows at once, and gates,
+flags, RSSI bars and the UTC row go on reading the whole text in the field.
+
+Marquee does the same steps in the same order as the code scroll_code() writes.
+tools/test_scroll.py checks both; change them together.
+"""
+import fb2_fonts
+import fb2_select
+import fb2_temp
+import fb_plate as F
+
+EVERY = 2           # ticks of fxtimer per step of one character: 0.4 s
+HOLD = 6            # steps a text stands still at its beginning
+GAP = "    "        # between its end and its beginning
+MARK = "mq"         # mq31 runs over t31.  mqt31: the text as it was last time, mqp31: the step,
+#                     mqe31: steps of a round, 0 = stands still.  See tag()
+COUNT = "mqc"       # int of program.nx: ticks since the last step
+SHARED_TEXT, SHARED_GAP = "mqw", "mqg"          # the text as it is shown now; blanks
+SHARED_CHAR = "mqs"                             # one character
+SHARED_NUMBERS = ("mqn", "mql", "mqx", "mqk")   # first character shown; characters left; width; a place in a part of the list
+SCRATCH = 96        # bytes SHARED_TEXT has at least; no part of the list of characters is longer
+CHAR_BYTES = 4      # of any character, also one the fonts do not have
+
+# Fields whose texts cannot get too long, so they keep their code: readings with a unit, the names
+# of the flag table (test_scroll.py measures all of them), the wrapped message of POCSAG and the
+# clock.  The host writes the clock anew every second; it has 17 characters in the C locale.  The wheels
+# of the selectors, and the answers to them, which the helper on the host keeps short enough.
+CLOCK = {"loc_date", "loc_time", "loc_tz"}      # on all pages but WPSD
+FIXED = {"MMDVM": {fb2_temp.SHOWN, "t20", "t21", "t22", "t23", fb2_select.HOME_ANSWER},
+         "DMR": {"t4", "t5", "t6", "t7", "t200", "t202"},
+         "DStar": {"t3", "t4", "t200"}, "YSF": {"t3", "t4", "t200"},
+         **{page: {"t2", "t3", "t200"} for page in ("P25", "NXDN", "M17")}, "POCSAG": {"t1"},
+         "Callers": {f"{name}{n}" for name in "cam" for n in range(1, 5)}, "Info": set(),
+         **{page: set(fb2_select.fields(key)) for key, page in fb2_select.PAGE.items()}}
+for _page in fb2_select.SELECT:
+    FIXED[_page].add(fb2_select.UNLINK_ANSWER)
+# Room for free texts, so that the panel does not cut them before they can run.
+MAXL = {("MMDVM", "t31"): 64, ("DMR", "t10"): 48, ("DMR", "t11"): 48}
+# Fields that take names and other words of people, in any language: they get room for as many letters as they had for
+# characters of ASCII.  The aliases, t8 and t9 of DMR, are not here: DMR carries 31 bytes of one at most, and they have 40.
+FREE = {"MMDVM": {"t1", "t31", "lc2", "lc3"}, "DMR": {"t0", "t2", "t10", "t11"},
+        **{page: {"t0"} for page in ("DStar", "YSF", "P25", "NXDN", "M17")},
+        "Callers": {f"{name}{n}" for name in "rn" for n in range(1, 5)}}
+
+
+def tag(name):
+    """What stands for a field in the names of its helpers: 31 for t31, but r1 for r1, because the
+    rows of Callers have an n1 as well."""
+    return name[1:] if name[0] == "t" else name
+
+
+def glyph_widths(font):
+    """The characters of a font, widest first, and the steps their widths go down in: (number of
+    characters that are wider than the next width, by how much).  " and \\ are left out, code would
+    have to escape them.  They, and what the font does not have, count as the widest."""
+    chars = [chr(code) for code in font.entries if chr(code) not in '"\\']
+    chars.sort(key=lambda ch: (-font.width(ch), ch))
+    widths = [font.width(ch) for ch in chars]
+    steps = [(n, widths[n - 1] - widths[n]) for n in range(1, len(chars)) if widths[n - 1] > widths[n]]
+    return "".join(chars), steps, widths[0], widths[-1]
+
+
+def parts(chars):
+    """The list of characters in pieces the panel can handle: (place of the first one, piece)."""
+    out, first = [], 0
+    for n in range(1, len(chars) + 1):
+        if n == len(chars) or len(chars[first:n + 1].encode()) > SCRATCH:
+            out.append((first, chars[first:n]))
+            first = n
+    return out
+
+
+def text_width(font, text):
+    """Width of a text as the panel adds it up."""
+    chars, steps, high, low = glyph_widths(font)
+    width = 0
+    for ch in text:
+        at = 0
+        for first, part in parts(chars):        # as the panel looks for it
+            if at == first:
+                at += len(part.split(ch)[0])
+        width += low + sum(more for n, more in steps if at < n)
+        if at >= len(chars):
+            width += high - low
+    return width
+
+
+def widen(pl):
+    """Room for texts in bytes, for a page whose builder counted characters."""
+    for (page, name), maxl in MAXL.items():
+        if page == pl.name:
+            pl.comps[name]["txt_maxl"] = maxl
+    for name in FREE.get(pl.name, ()):
+        pl.comps[name]["txt_maxl"] *= fb2_fonts.LETTER_BYTES
+
+
+def scrollers(pl):
+    """Fields of a page that take longer texts than surely fit: name -> limit, width of the box,
+    font, room of the running text in characters."""
+    out = {}
+    for name in F.HOST[pl.name]:
+        c = pl.comps.get(name)
+        if not c or c.get("hidden") or name in FIXED[pl.name] | CLOCK or name.startswith("utc_"):
+            continue
+        font = F.pfont(c["font"])
+        fit = c["w"] // glyph_widths(font)[2]
+        if fit < c["txt_maxl"]:
+            # enough to fill the box with narrow letters
+            fill = -(-c["w"] // font.width("r"))
+            out[name] = {"limit": fit, "w": c["w"], "font": c["font"],
+                         "room": min(fill, 2 * c["txt_maxl"] + len(GAP))}
+    return out
+
+
+class Marquee:
+    """One field.  step() returns what the running text is set to, or None if it is left alone."""
+
+    def __init__(self, field):
+        self.field, self.last, self.at, self.round = field, "", 0, 0
+
+    def fits(self, text):
+        return len(text) <= self.field["limit"] or (
+            text_width(F.pfont(self.field["font"]), text) <= self.field["w"])
+
+    def step(self, text):
+        if text != self.last:
+            self.last, self.at = text, -1
+            self.round = 0 if self.fits(text) else len(text) + HOLD + len(GAP)
+        if self.round > 0:
+            self.at += 1
+            if self.at >= self.round:
+                self.at = 0
+            if self.at == 0 or self.at > HOLD:
+                return self.window(text)
+        return None
+
+    def window(self, text):
+        first = max(0, self.at - HOLD)
+        left = self.round - HOLD - first            # characters and blanks before it starts again
+        if left > len(GAP):
+            return text[first:first + left - len(GAP)] + GAP + text
+        return GAP[:left] + text
+
+
+def block(condition, *body):
+    return [f"if({condition})", "{"] + ["  " + line for line in body] + ["}"]
+
+
+def measure_code(name, at, end):
+    """Set `end` to 0 if the text of a field fits."""
+    font, fit = F.pfont(at["font"]), at["limit"]
+    chars, steps, high, low = glyph_widths(font)
+    if not steps:                               # a fixed-width font
+        return block(f"{end}<={fit}", f"{end}=0")
+    n, place, width, found = (f"{var}.val" for var in SHARED_NUMBERS)
+    find = []
+    for first, part in parts(chars):            # a part that does not have it moves the place to the next one
+        look = f'spstr "{part}",{SHARED_TEXT}.txt,{SHARED_CHAR}.txt,0'
+        find += [look, f"strlen {SHARED_TEXT}.txt,{place}"] if not first else block(
+            f"{place}=={first}", look, f"strlen {SHARED_TEXT}.txt,{found}", f"{place}+={found}")
+    return [f"{width}=0", *block(
+        f"{end}>{fit}", f"for({n}=0;{n}<{end};{n}++)", "{", *("  " + line for line in (
+            f"substr {name}.txt,{SHARED_CHAR}.txt,{n},1",
+            *find, f"{width}+={low}",
+            *(line for count, more in steps for line in block(f"{place}<{count}", f"{width}+={more}")),
+            *block(f"{place}>={len(chars)}", f"{width}+={high - low}"))), "}"),
+        *block(f"{width}<={at['w']}", f"{end}=0")]
+
+
+def scroll_code(fields):
+    """The same for the panel, for all fields of a page: fields as scrollers() gives them."""
+    if not fields:
+        return []
+    first, left, *_ = SHARED_NUMBERS
+    code = [f"{COUNT}=0"]
+    for name, at in fields.items():
+        n = tag(name)
+        last, pos, end = f"{MARK}t{n}.txt", f"{MARK}p{n}.val", f"{MARK}e{n}.val"
+        code += block(
+            f"{name}.txt!={last}", f"{last}={name}.txt", f"strlen {name}.txt,{end}", f"{pos}=-1",
+            *measure_code(name, at, end), *block(f"{end}>0", f"{end}+={HOLD + len(GAP)}"))
+        code += block(
+            f"{end}>0", f"{pos}++", *block(f"{pos}>={end}", f"{pos}=0"),
+            *block(f"{pos}==0||{pos}>{HOLD}",
+                   f"{first}.val={pos}-{HOLD}", *block(f"{first}.val<0", f"{first}.val=0"),
+                   f"{left}.val={end}-{HOLD}-{first}.val",
+                   *block(f"{left}.val<={len(GAP)}",
+                          f"substr {SHARED_GAP}.txt,{SHARED_TEXT}.txt,0,{left}.val"),
+                   *block(f"{left}.val>{len(GAP)}", f"{left}.val-={len(GAP)}",
+                          f"substr {name}.txt,{SHARED_TEXT}.txt,{first}.val,{left}.val",
+                          f'{SHARED_TEXT}.txt+="{GAP}"'),
+                   f"{SHARED_TEXT}.txt+={name}.txt", f"substr {SHARED_TEXT}.txt,{MARK}{n}.txt,0,{at['room']}"))
+    return [f"{COUNT}++", *block(f"{COUNT}>={EVERY}", *code)]
+
+
+def components(comps, fields):
+    """The components of a page with those the running texts need."""
+    if not fields:
+        return comps
+    out, texts, numbers = [], {}, list(SHARED_NUMBERS)
+    for c in comps:
+        if c["name"] in fields:
+            n = tag(c["name"])
+            run = {k: v for k, v in c.items() if k != "vscope"}
+            out.append({**run, "name": MARK + n, "xcen": 0, "txt": "",
+                        "txt_maxl": fields[c["name"]]["room"] * fb2_fonts.LETTER_BYTES})
+            texts[f"{MARK}t{n}"] = "", c["txt_maxl"]
+            numbers += [f"{MARK}p{n}", f"{MARK}e{n}"]
+        out.append(c)
+    # it also takes the list of characters, part by part
+    texts[SHARED_TEXT] = "", max(SCRATCH, max(2 * maxl for _, maxl in texts.values()) + len(GAP))
+    texts[SHARED_CHAR] = "", CHAR_BYTES
+    texts[SHARED_GAP] = GAP, len(GAP)
+    return out + [{"name": n, "type": "variable", "sta": 1, "txt": txt, "txt_maxl": maxl}
+                  for n, (txt, maxl) in texts.items()] + [
+                 {"name": n, "type": "variable", "sta": 0, "val": 0} for n in numbers]

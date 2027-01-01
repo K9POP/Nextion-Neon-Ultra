@@ -1052,6 +1052,141 @@ class Zone(unittest.TestCase):
         spot.write("etc/neon-ultra.conf", "[clock]\nOrder=ymd\n")
         self.assertEqual(panel.date_order("%d/%m/%y", spot.settings()), 3)
 
+    def palisade(self, zone="America/Denver", works=True):
+        """A WPSD Palisade after a start: the system on UTC, and the zone of the dashboard in a file.  Its timedatectl notes what it
+        was asked, and sets the system only if it `works`.  Returns the hotspot, and a list that gets what goes to the log."""
+        spot, said = Hotspot(self), []
+        for name in (panel.CLOCK_ENV, panel.ZONE_TOOL[0]):
+            os.makedirs(os.path.dirname(spot.path(name)))
+        spot.write("etc/wpsd-os-release", "")
+        self.dashboard_says(spot, f"TZ={zone}\n")
+        self.system_on(spot, "UTC")
+        spot.write(panel.ZONE_TOOL[0], f'#!/bin/sh\necho "$*" >> "{spot.root}/asked"\n' + (
+            f'ln -sf "/usr/share/zoneinfo/$3" "{spot.root}/etc/localtime"\n' if works else
+            'echo "Failed to set time zone: Read-only file system"\nexit 1\n'))
+        os.chmod(spot.path(panel.ZONE_TOOL[0]), 0o755)
+        self.addCleanup(setattr, panel, "log", panel.log)
+        self.addCleanup(setattr, panel, "not_set", "")
+        panel.log = lambda text, *_: said.append(text)
+        return spot, said
+
+    def dashboard_says(self, spot, line):
+        spot.write(panel.CLOCK_ENV, f"# Written by WPSD from the dashboard's time zone.  The system clock stays on UTC.\n{line}")
+
+    def system_on(self, spot, zone):
+        link = spot.path(panel.LOCALTIME)
+        if os.path.lexists(link):
+            os.remove(link)
+        os.symlink(f"/usr/share/zoneinfo/{zone}", link)
+
+    def asked(self, spot):
+        """What timedatectl was asked so far."""
+        if not os.path.exists(spot.path("asked")):
+            return []
+        with open(spot.path("asked"), encoding="utf-8") as fh:
+            return fh.read().splitlines()
+
+    def test_the_time_zone_of_the_dashboard(self):
+        """WPSD Palisade has it in a file of its own.  Nothing but the name of a zone this system has gets through."""
+        spot, _ = self.palisade()
+        for line, zone in (("TZ=America/Denver\n", "America/Denver"), ('TZ="Europe/Warsaw"\n', "Europe/Warsaw"),
+                           ("export TZ='Asia/Kathmandu' \r\n", "Asia/Kathmandu"), ("TZ=Etc/GMT+5", "Etc/GMT+5"),
+                           ("TZ=UTC\nTZ=America/Port-au-Prince\n", "America/Port-au-Prince"), ("", ""), ("TZ=\n", ""),
+                           ("#TZ=America/Denver\n", ""), ("TZDIR=America/Denver\n", ""), ("America/Denver\n", "")):
+            self.dashboard_says(spot, line)
+            self.assertEqual(panel.dashboard_zone(spot.settings()), zone, line)
+        for odd in ("../../../etc/localtime", "America/../UTC", "/usr/share/zoneinfo/UTC", "America", "America/", "America/Nowhere",
+                    "zone.tab", "leapseconds", "-h", "--help", "America/Denver; reboot", "$(reboot)", "America/Denver MST", ":UTC"):
+            self.dashboard_says(spot, f"TZ={odd}\n")
+            self.assertEqual(panel.dashboard_zone(spot.settings()), "", odd)
+            panel.set_zone(spot.settings())
+        self.assertEqual(self.asked(spot), [])
+
+    def test_the_system_goes_by_the_dashboard(self):
+        """WPSD puts the system on UTC at every start, so it is set again after each, and never while it is right already."""
+        spot, said = self.palisade()
+        want = "--no-ask-password set-timezone America/Denver"
+        for start in (1, 2):
+            self.system_on(spot, "UTC")
+            for _ in range(3):
+                panel.set_zone(spot.settings())
+            self.assertEqual(self.asked(spot), [want] * start)
+            self.assertEqual(os.readlink(spot.path(panel.LOCALTIME)), "/usr/share/zoneinfo/America/Denver")
+        self.assertEqual(said, ["time zone: set the system to America/Denver (WPSD's clock.env)"] * 2)
+        os.remove(spot.path(panel.LOCALTIME))           # a copy in the place of the link is the same zone
+        shutil.copy("/usr/share/zoneinfo/America/Denver", spot.path(panel.LOCALTIME))
+        panel.set_zone(spot.settings())
+        self.assertEqual(len(self.asked(spot)), 2)
+        self.dashboard_says(spot, "TZ=Europe/Warsaw\n")         # somebody moves
+        panel.set_zone(spot.settings())
+        self.assertEqual(self.asked(spot)[2:], [want.replace("America/Denver", "Europe/Warsaw")])
+
+    def test_only_a_palisade_is_set(self):
+        """Without the file, or with nonsense in it, all is as before.  And on a Pi-Star /etc/timezone counts, whatever WPSD may
+        have left on the card."""
+        spot, said = self.palisade()
+        spot.write("etc/timezone", "Europe/London\n")
+        self.assertEqual(panel.date_order("%d/%m/%y", spot.settings()), 1)      # Denver, by the dashboard
+        for release in ("wpsd-os-release", "pistar-release"):
+            for file in ("wpsd-os-release", "pistar-release"):
+                if os.path.exists(spot.path("etc/" + file)):
+                    os.remove(spot.path("etc/" + file))
+            spot.write("etc/" + release, "")
+            if release == "wpsd-os-release":
+                self.dashboard_says(spot, "TZ=Mars/Olympus\n")
+                self.assertEqual(panel.date_order("%d/%m/%y", spot.settings()), 2)
+                os.rename(spot.path(panel.CLOCK_ENV), spot.path("clock.env"))
+            else:
+                os.rename(spot.path("clock.env"), spot.path(panel.CLOCK_ENV))
+                self.dashboard_says(spot, "TZ=America/Denver\n")
+            for name, order in (("Europe/London", 2), ("America/Denver", 1)):
+                spot.write("etc/timezone", name + "\n")
+                self.assertEqual(panel.date_order("%d/%m/%y", spot.settings()), order, (release, name))
+                panel.set_zone(spot.settings())
+        self.assertEqual((self.asked(spot), said), ([], []))
+        self.assertEqual(os.readlink(spot.path(panel.LOCALTIME)), "/usr/share/zoneinfo/UTC")
+
+    def test_an_old_zone_on_a_palisade(self):
+        """/etc/timezone is not the truth there: somebody in Warsaw gets the day first, whatever it says."""
+        spot, _ = self.palisade("Europe/Warsaw")
+        spot.write("etc/timezone", "America/Denver\n")
+        self.assertEqual(panel.date_order("%d/%m/%y", spot.settings()), 2)
+
+    def test_a_system_that_cannot_be_set(self):
+        """The screen gets what there is, and the log says why, but only once."""
+        for works, why in ((False, "Failed to set time zone: Read-only file system"), (None, "No such file or directory")):
+            spot, said = self.palisade(works=works)
+            if works is None:
+                os.remove(spot.path(panel.ZONE_TOOL[0]))
+            self.ends("UTC")
+            screen = spot.screen(self)
+            for _ in range(3):
+                self.assertIn("time zone: UTC, +0 minutes", panel.show_timezone(spot.settings()))
+            self.assertEqual(self.written(screen)["MMDVM.tz_abbr"], "UTC")
+            said = [line for line in said if "cannot" in line]
+            self.assertEqual(len(said), 1, said)
+            self.assertIn("time zone: cannot set the system to America/Denver (WPSD's clock.env): ", said[0])
+            self.assertIn(why, said[0])
+
+    def test_who_sets_the_system(self):
+        """`timezone`, and `host --boot` from the very start, when the screen may have no port yet.  Not `check`, which says what is
+        to be done, and not a dry run."""
+        spot, _ = self.palisade()
+        check = spot.start(self, "check").stdout.read().decode()
+        self.assertRegex(check, r"(?m)^time zone: .*; NOT YET America/Denver as on the dashboard, `neon-ultra timezone` sets it$")
+        dry = spot.start(self, "--dry-run", "timezone").stdout.read().decode()
+        self.assertIn("time zone: set the system to America/Denver (WPSD's clock.env) (dry run, not done)\n", dry)
+        self.assertEqual(self.asked(spot), [])
+        boot = spot.start(self, "host", "--boot", "0")
+        self.assertEqual(boot.wait(), 0, boot.stdout.read())
+        self.assertEqual(len(self.asked(spot)), 1)
+        self.system_on(spot, "UTC")
+        spot.screen(self)
+        once = spot.start(self, "timezone")
+        self.assertEqual(once.wait(), 0, once.stdout.read())
+        self.assertEqual(len(self.asked(spot)), 2)
+        self.assertNotIn("NOT YET", spot.start(self, "check").stdout.read().decode())
+
     def test_the_program(self):
         """Once, and again and again: another offset is on the screen with the next round."""
         spot = Hotspot(self)
@@ -1084,7 +1219,10 @@ class Zone(unittest.TestCase):
         self.assertIn("\nWantedBy=timers.target\n", timer)
         self.assertIn("sudo systemctl enable --now neon-ultra-timezone.timer\n", guide)
         self.assertEqual([field for field in panel.CLOCK_FIELDS.values() if f"`{field}`" not in guide], [])
-        self.assertIn(f"`{panel.DISPLAY}`", guide)
+        for name in (panel.DISPLAY, panel.CLOCK_ENV, panel.TIMEZONE):
+            self.assertIn(f"`{name}`", guide)
+        for line in ("set the system to America/Denver (WPSD's clock.env)", "cannot set the system to America/Denver (WPSD's clock.env): "):
+            self.assertIn(f"`time zone: {line}", guide)
 
 
 with open(os.path.join(HERE, "neon-ultra-maps.json"), encoding="ascii") as maps_file:

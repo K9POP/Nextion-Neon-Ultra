@@ -393,6 +393,23 @@ It needs steps 1 and 2 from the top, but not step 4.
 `/etc/mmdvmhost`. **These files are only read. Leave them as they are shipped**: WPSD watches them, and the screen can read the clock
 as it comes, with AM and PM and in UTC.
 
+Where the time zone itself comes from depends on what the hotspot runs. The helper finds that out, there is nothing to set:
+
+| The hotspot runs | Its time zone | What the helper does |
+|---|---|---|
+| Pi-Star, or the classic WPSD | its dashboard sets the system to it; `/etc/timezone` has its name | only reads it |
+| WPSD Palisade | is set on its dashboard, *Preferences > Time*, which writes it into `/opt/wpsd/etc/config/clock.env`, as `TZ=America/Denver`. The system itself is on UTC | sets the system to it, by `timedatectl set-timezone` |
+
+WPSD Palisade puts its system back on UTC at every start. So the helper looks after it in every round: every 3 seconds in the first two
+minutes, then every 30. From then on all that goes by the time of the system is in local time as well, such as `date`, `cron` and the times in
+`journalctl`. The log, `journalctl -t neon-ultra`, says what was done:
+
+| In the log | Meaning |
+|---|---|
+| `time zone: set the system to America/Denver (WPSD's clock.env)` | done. Once after each start, and when you choose another zone on the dashboard |
+| `time zone: cannot set the system to America/Denver (WPSD's clock.env): ...` | the reason follows; the screen then shows UTC twice. `sudo neon-ultra check` says `NOT YET America/Denver` as long as that is so |
+| neither, and the screen shows UTC twice | the dashboard has no time zone, or one this system does not know; choose yours under *Preferences > Time* |
+
 1. On your computer, in the folder of this file:
 
    ```
@@ -416,7 +433,8 @@ as it comes, with AM and PM and in UTC.
    ```
 
 - **Another zone** in the settings of the hotspot is on the screen within a minute as well.
-- `neon-ultra-host.service` writes the zone too, in the first two minutes, so the clock is right when the home page opens.
+- `neon-ultra-host.service` writes the zone too, in the first two minutes, so the clock is right when the home page opens. On WPSD Palisade it
+  sets the system as well, even before the screen has a port.
 - **Without this** the screen shows what it can know. A clock with AM or PM is taken for UTC: the row UTC shows it, and the corner stays
   empty. One with 24 hours is taken for local time: the corner shows it without a zone, and the row UTC stays empty.
 - **After Restart Display** it takes up to 30 seconds until the zone is there again.
@@ -429,6 +447,9 @@ sudo systemctl disable --now neon-ultra-timezone.timer
 sudo systemctl stop neon-ultra-timezone.service
 sudo rm -f /etc/systemd/system/neon-ultra-timezone.service /etc/systemd/system/neon-ultra-timezone.timer
 ```
+
+WPSD Palisade is back on UTC after its next start, but only if `neon-ultra-host.service` is off too, see
+[WPSD or Pi-Star](#wpsd-or-pi-star).
 
 ## WPSD or Pi-Star
 
@@ -601,6 +622,8 @@ each other. A real one has to show the following. The step in brackets is where 
 - The names `mmdvmhost` and `nextiondriver` of the services, and the places of the files in `/etc`. (4b)
 - The time zone: that `UTC` and `DateFormat` are named so in `MMDVM-Display.ini`, and that the locale of our service is that of the
   driver, which decides what `%x` looks like. `sudo neon-ultra check` says what it has made of them. (Time zone)
+- WPSD Palisade: that the driver of the screen notices by itself that the system has another time zone now. If the clock is still wrong two
+  minutes after the log says `set the system to`, start the driver again, by **Restart Display** on Info. (Time zone)
 - The two restart buttons on Info: that the driver runs their commands, that the whitelist takes the first one with its quotes and `&`,
   and that the driver comes back after it. (Restart buttons)
 - What the entries of `/api/v1/mqtt/lastheard` look like: the list was empty when we looked. Open are whether it sends `Country` and

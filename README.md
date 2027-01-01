@@ -12,17 +12,14 @@ More pictures: the map examples in [previews/preview-maps.png](Neon-Ultra-3.5/pr
 all pages in [previews/preview-all.png](Neon-Ultra-3.5/previews/preview-all.png),
 the animations (`*.gif`) in [Neon-Ultra-3.5/previews](Neon-Ultra-3.5/previews).
 
-> **Status: guides and pictures are here, the build files are coming.**
-> The 3.5" build is having its last fixes made now; the `.tft` and the other screen sizes are
-> posted here as soon as they are finished. Nothing else on this page will change.
-
 ## Pick your screen
 
-| Screen | Nextion model | Build | Instructions |
+| Screen | Nextion model | Theme file | Instructions |
 |---|---|---|---|
-| 3.5" | NX4832K035 | `.tft` posted soon | [SETUP.md](Neon-Ultra-3.5/SETUP.md) · [SETUP-MANUAL.md](Neon-Ultra-3.5/SETUP-MANUAL.md) · [USER-GUIDE.md](Neon-Ultra-3.5/USER-GUIDE.md) |
+| 3.5" | NX4832K035 | [Neon-Ultra-3.5.tft](Neon-Ultra-3.5/tft/Neon-Ultra-3.5.tft) | [SETUP.md](Neon-Ultra-3.5/SETUP.md) · [SETUP-MANUAL.md](Neon-Ultra-3.5/SETUP-MANUAL.md) · [USER-GUIDE.md](Neon-Ultra-3.5/USER-GUIDE.md) |
 
-**Only the 3.5" screen has been tested on a real panel.** The other sizes are on their way.
+**Only the 3.5" screen has been tested on a real panel.** The other screen sizes
+(2.4, 2.8, 3.2, 4.3, 5.0, 7.0) are being built and will be added here when they are ready.
 
 ## The guides
 
@@ -77,14 +74,15 @@ shows no last callers).
 
 ```
 Neon-Ultra-3.5/          the 3.5" theme (NX4832K035, 480x320)
+  tft/                   Neon-Ultra-3.5.tft — the file you flash
+  hmi/                   the same project for the Nextion Editor
+  source/                pages, fonts, pictures the theme is built from
   previews/              pictures and GIFs of every screen
   host/                  the helper for the hotspot: neon-ultra, the installer,
                          k9pop-nextion-helper.sh / .ps1, neon-ultra.conf, INSTALL.md
+  tools/                 the scripts that build the theme and its previews
   SETUP.md  SETUP-MANUAL.md  USER-GUIDE.md
 ```
-
-The build files (`tft/`, `hmi/`, `source/`, `tools/`) join this folder when the build is
-finished, together with the other screen sizes.
 
 ## Credits and licence
 

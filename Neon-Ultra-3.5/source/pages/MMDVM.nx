@@ -1,0 +1,5220 @@
+
+on b1.up:
+  page Callers
+
+on b2.up:
+  page Info
+
+on MMDVM.load:
+  fxtimer.tim=200
+
+on fxtimer.timer:
+  if(t4.txt!=own.txt)
+  {
+    own.txt=t4.txt
+  }
+  if(t30.txt!=rxf.txt)
+  {
+    rxf.txt=t30.txt
+  }
+  if(t32.txt!=txf.txt)
+  {
+    txf.txt=t32.txt
+  }
+  if(t20.txt!=tmplast.txt)
+  {
+    tmplast.txt=t20.txt
+    spstr t20.txt,tmptxt.txt,".",0
+    spstr tmptxt.txt,tmpdig.txt," ",0
+    tmpnum.val=0
+    if(tmpdig.txt!="")
+    {
+      covx tmpdig.txt,tmpnum.val,0,0
+    }
+    tmpnum.val*=10
+    spstr t20.txt,tmptxt.txt,".",1
+    substr tmptxt.txt,tmpdig.txt,0,1
+    if(tmpdig.txt!="")
+    {
+      covx tmpdig.txt,tmpfrac.val,0,0
+      tmpnum.val+=tmpfrac.val
+    }
+    tmpmax.val=600
+    spstr t20.txt,tmptxt.txt,"F",0
+    if(tmptxt.txt!=t20.txt)
+    {
+      tmpmax.val=1400
+    }
+    if(tmpnum.val>tmpmax.val&&cputemp.pco!=63878)
+    {
+      cputemp.pco=63878
+    }
+    if(tmpnum.val<=tmpmax.val&&cputemp.pco!=18376)
+    {
+      cputemp.pco=18376
+    }
+    spstr t20.txt,tmpdig.txt," ",0
+    if(tmpdig.txt!=t20.txt)
+    {
+      if(tmptxt.txt==t20.txt)
+      {
+        tmpdig.txt+=" °C"
+      }
+      if(tmptxt.txt!=t20.txt)
+      {
+        tmpdig.txt+=" °F"
+      }
+    }
+    if(tmpdig.txt!=cputemp.txt)
+    {
+      cputemp.txt=tmpdig.txt
+    }
+  }
+  clkt++
+  if(t2.txt!=lastclk.txt)
+  {
+    lastclk.txt=t2.txt
+    clkt=0
+    clkmo=0
+    uk.val=0
+    spstr t2.txt,scr.txt," ",1
+    strlen scr.txt,ul.val
+    spstr t2.txt,scr.txt," ",0
+    strlen scr.txt,un.val
+    if(un.val==8||un.val==10)
+    {
+      uk.val=1
+    }
+    if(ul.val!=8)
+    {
+      uk.val=0
+    }
+    if(uk.val==1)
+    {
+      clkor=1
+      if(MMDVM.tz_ord.val==3)
+      {
+        clkor=3
+        un.val-=8
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,uy.val,0,0
+        un.val+=3
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,um.val,0,0
+        un.val+=3
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,ud.val,0,0
+      }
+      if(MMDVM.tz_ord.val!=3)
+      {
+        substr scr.txt,two.txt,0,2
+        covx two.txt,um.val,0,0
+        substr scr.txt,two.txt,3,2
+        covx two.txt,ud.val,0,0
+        un.val-=2
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,uy.val,0,0
+        if(MMDVM.tz_ord.val==2&&ud.val<=12)
+        {
+          clkor=2
+        }
+        if(um.val>12)
+        {
+          clkor=2
+        }
+        if(clkor==2)
+        {
+          un.val=um.val
+          um.val=ud.val
+          ud.val=un.val
+        }
+      }
+      spstr t2.txt,scr.txt," ",1
+      substr scr.txt,two.txt,0,2
+      covx two.txt,uh.val,0,0
+      substr scr.txt,two.txt,3,2
+      covx two.txt,ui.val,0,0
+      substr scr.txt,two.txt,6,2
+      covx two.txt,us.val,0,0
+      spstr t2.txt,scr.txt," ",2
+      substr scr.txt,two.txt,0,1
+      zu.val=0
+      if(two.txt=="A"||two.txt=="a")
+      {
+        zu.val=1
+        if(uh.val==12)
+        {
+          uh.val=0
+        }
+      }
+      if(two.txt=="P"||two.txt=="p")
+      {
+        zu.val=1
+        if(uh.val<12)
+        {
+          uh.val+=12
+        }
+      }
+      if(MMDVM.tz_src.val==1)
+      {
+        zu.val=0
+      }
+      if(MMDVM.tz_src.val==2)
+      {
+        zu.val=1
+      }
+      if(um.val<1||um.val>12||ud.val<1||ud.val>31||uh.val>23||ui.val>59)
+      {
+        uk.val=0
+      }
+    }
+    if(uk.val==0)
+    {
+      spstr t2.txt,scr.txt," ",0
+      if(scr.txt!=loc_date.txt)
+      {
+        loc_date.txt=scr.txt
+      }
+      strlen scr.txt,un.val
+      un.val++
+      substr t2.txt,loc_time.txt,un.val,11
+      if(loc_tz.txt!="")
+      {
+        loc_tz.txt=""
+      }
+      if(utc_mm.txt!="")
+      {
+        utc_mm.txt=""
+      }
+      if(utc_dd.txt!="")
+      {
+        utc_dd.txt=""
+      }
+      if(utc_yy.txt!="")
+      {
+        utc_yy.txt=""
+      }
+      if(utc_hh.txt!="")
+      {
+        utc_hh.txt=""
+      }
+      if(utc_ms.txt!="")
+      {
+        utc_ms.txt=""
+      }
+    }
+    if(uk.val==1)
+    {
+      if(zu.val==0)
+      {
+        clkmo=um.val
+        clkdd=ud.val
+        clkyy=uy.val
+        clkhh=uh.val
+        clkmi=ui.val
+        clkss=us.val
+        clkzo=9999
+        if(MMDVM.tz_abbr.txt!="")
+        {
+          clkzo=MMDVM.tz_off.val
+        }
+      }
+      if(zu.val==1)
+      {
+        ua.val=um.val
+        ub.val=ud.val
+        uc.val=uy.val
+        if(clkor==2)
+        {
+          ua.val=ud.val
+          ub.val=um.val
+        }
+        if(clkor==3)
+        {
+          ua.val=uy.val
+          ub.val=um.val
+          uc.val=ud.val
+        }
+        un.val=ua.val
+        covx un.val,scr.txt,2,0
+        if(scr.txt!=utc_mm.txt)
+        {
+          utc_mm.txt=scr.txt
+        }
+        un.val=ub.val
+        covx un.val,scr.txt,2,0
+        if(scr.txt!=utc_dd.txt)
+        {
+          utc_dd.txt=scr.txt
+        }
+        un.val=uc.val
+        covx un.val,scr.txt,2,0
+        if(scr.txt!=utc_yy.txt)
+        {
+          utc_yy.txt=scr.txt
+        }
+        un.val=uh.val
+        covx un.val,scr.txt,2,0
+        if(scr.txt!=utc_hh.txt)
+        {
+          utc_hh.txt=scr.txt
+        }
+        un.val=ui.val
+        covx un.val,scr.txt,2,0
+        scr.txt+=":"
+        un.val=us.val
+        covx un.val,two.txt,2,0
+        scr.txt+=two.txt
+        if(scr.txt!=utc_ms.txt)
+        {
+          utc_ms.txt=scr.txt
+        }
+      }
+      if(MMDVM.tz_abbr.txt!="")
+      {
+        zo.val=MMDVM.tz_off.val
+        if(zu.val==0)
+        {
+          zo.val=0-MMDVM.tz_off.val
+        }
+        zt.val=uh.val*60
+        zt.val+=ui.val
+        zt.val+=zo.val
+        if(zt.val>=1440)
+        {
+          zt.val-=1440
+          ud.val++
+          ul.val=31
+          if(um.val==4||um.val==6||um.val==9||um.val==11)
+          {
+            ul.val=30
+          }
+          if(um.val==2)
+          {
+            ul.val=28
+            un.val=uy.val%4
+            if(un.val==0)
+            {
+              ul.val=29
+            }
+          }
+          if(ud.val>ul.val)
+          {
+            ud.val=1
+            um.val++
+            if(um.val>12)
+            {
+              um.val=1
+              uy.val++
+              if(uy.val>99)
+              {
+                uy.val=0
+              }
+            }
+          }
+        }
+        if(zt.val<0)
+        {
+          zt.val+=1440
+          ud.val--
+          if(ud.val<1)
+          {
+            um.val--
+            if(um.val<1)
+            {
+              um.val=12
+              uy.val--
+              if(uy.val<0)
+              {
+                uy.val=99
+              }
+            }
+            ul.val=31
+            if(um.val==4||um.val==6||um.val==9||um.val==11)
+            {
+              ul.val=30
+            }
+            if(um.val==2)
+            {
+              ul.val=28
+              un.val=uy.val%4
+              if(un.val==0)
+              {
+                ul.val=29
+              }
+            }
+            ud.val=ul.val
+          }
+        }
+        uh.val=zt.val/60
+        ui.val=zt.val%60
+        if(zu.val==0)
+        {
+          ua.val=um.val
+          ub.val=ud.val
+          uc.val=uy.val
+          if(clkor==2)
+          {
+            ua.val=ud.val
+            ub.val=um.val
+          }
+          if(clkor==3)
+          {
+            ua.val=uy.val
+            ub.val=um.val
+            uc.val=ud.val
+          }
+          un.val=ua.val
+          covx un.val,scr.txt,2,0
+          if(scr.txt!=utc_mm.txt)
+          {
+            utc_mm.txt=scr.txt
+          }
+          un.val=ub.val
+          covx un.val,scr.txt,2,0
+          if(scr.txt!=utc_dd.txt)
+          {
+            utc_dd.txt=scr.txt
+          }
+          un.val=uc.val
+          covx un.val,scr.txt,2,0
+          if(scr.txt!=utc_yy.txt)
+          {
+            utc_yy.txt=scr.txt
+          }
+          un.val=uh.val
+          covx un.val,scr.txt,2,0
+          if(scr.txt!=utc_hh.txt)
+          {
+            utc_hh.txt=scr.txt
+          }
+          un.val=ui.val
+          covx un.val,scr.txt,2,0
+          scr.txt+=":"
+          un.val=us.val
+          covx un.val,two.txt,2,0
+          scr.txt+=two.txt
+          if(scr.txt!=utc_ms.txt)
+          {
+            utc_ms.txt=scr.txt
+          }
+        }
+        if(zu.val==1)
+        {
+          clkmo=um.val
+          clkdd=ud.val
+          clkyy=uy.val
+          clkhh=uh.val
+          clkmi=ui.val
+          clkss=us.val
+          clkzo=9999
+          if(MMDVM.tz_abbr.txt!="")
+          {
+            clkzo=MMDVM.tz_off.val
+          }
+        }
+      }
+      if(MMDVM.tz_abbr.txt==""&&zu.val==0)
+      {
+        if(utc_mm.txt!="")
+        {
+          utc_mm.txt=""
+        }
+        if(utc_dd.txt!="")
+        {
+          utc_dd.txt=""
+        }
+        if(utc_yy.txt!="")
+        {
+          utc_yy.txt=""
+        }
+        if(utc_hh.txt!="")
+        {
+          utc_hh.txt=""
+        }
+        if(utc_ms.txt!="")
+        {
+          utc_ms.txt=""
+        }
+      }
+      if(clkmo==0)
+      {
+        if(loc_tz.txt!="")
+        {
+          loc_tz.txt=""
+        }
+        if(loc_date.txt!="")
+        {
+          loc_date.txt=""
+        }
+        if(loc_time.txt!="")
+        {
+          loc_time.txt=""
+        }
+      }
+      if(clkmo>0)
+      {
+        un.val=clkhh
+        covx un.val,scr.txt,2,0
+        scr.txt+=":"
+        un.val=clkmi
+        covx un.val,two.txt,2,0
+        scr.txt+=two.txt
+        scr.txt+=":"
+        un.val=clkss
+        covx un.val,two.txt,2,0
+        scr.txt+=two.txt
+        if(scr.txt!=loc_time.txt)
+        {
+          loc_time.txt=scr.txt
+        }
+        ua.val=clkmo
+        ub.val=clkdd
+        uc.val=clkyy
+        if(clkor==2)
+        {
+          ua.val=clkdd
+          ub.val=clkmo
+        }
+        if(clkor==3)
+        {
+          ua.val=clkyy
+          ub.val=clkmo
+          uc.val=clkdd
+        }
+        un.val=ua.val
+        covx un.val,scr.txt,2,0
+        scr.txt+="/"
+        un.val=ub.val
+        covx un.val,two.txt,2,0
+        scr.txt+=two.txt
+        scr.txt+="/"
+        un.val=uc.val
+        covx un.val,two.txt,2,0
+        scr.txt+=two.txt
+        if(scr.txt!=loc_date.txt)
+        {
+          loc_date.txt=scr.txt
+        }
+        if(loc_tz.txt!=MMDVM.tz_abbr.txt)
+        {
+          loc_tz.txt=MMDVM.tz_abbr.txt
+        }
+      }
+    }
+  }
+  if(asked.val>0&&ans.txt!=said.txt)
+  {
+    asked.val=0
+  }
+  if(asked.val>0)
+  {
+    asked.val--
+    if(asked.val==0)
+    {
+      ans.txt="NO ANSWER"
+    }
+  }
+  if(ans.txt!=""&&asked.val==0)
+  {
+    stayed.val++
+    if(stayed.val>=40)
+    {
+      stayed.val=0
+      ans.txt=""
+    }
+  }
+  mqc++
+  if(mqc>=2)
+  {
+    mqc=0
+    if(t1.txt!=mqt1.txt)
+    {
+      mqt1.txt=t1.txt
+      strlen t1.txt,mqe1.val
+      mqp1.val=-1
+      mqx.val=0
+      if(mqe1.val>10)
+      {
+        for(mqn.val=0;mqn.val<mqe1.val;mqn.val++)
+        {
+          substr t1.txt,mqs.txt,mqn.val,1
+          spstr "ÆWŒŴœæĦ%MQď@GHNOmÐÑÒÓÔÕÖØĐĜĞĠĢĤŃŅŇŌŎŐ&ACDVwÀÁÂÃÄÅÇĀĂĄĆĈĊ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==56)
+          {
+            spstr "ČĎŉŊŵŸ#+02469<>BKUXYÙÚÛÜÝßđĶŨŪŬŮŰŲŶ$*/3578=?EPRSZbdgopq~ÈÉÊËÞðòóô",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "õöøþĒĔĖĘĚĝğġģĥŁōŏőŔŖŘŚŜŞŠŹŻŽȘFLT^_aehknuvzàáâãäåèéêëñù",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==175)
+          {
+            spstr "úûüāăąēĕėęěħĲĳķĸĹĻĽĿńņňŋŢŤŦũūŭůűųźżžȚ1csxyçýÿćĉċčľ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "ŀśŝşšťŷș`rÏïĩĪĬĴŕŗř!(),.:;[]f{|}ÌÎìîĨīĭĮįĵłţŧ 'IJijltÍíİĺļț-",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ı",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=4
+          if(mql.val<1)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<4)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<7)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<11)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<37)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<62)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<91)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<150)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<212)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<233)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<244)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<270)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<284)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=14
+          }
+        }
+      }
+      if(mqx.val<=187)
+      {
+        mqe1.val=0
+      }
+      if(mqe1.val>0)
+      {
+        mqe1.val+=10
+      }
+    }
+    if(mqe1.val>0)
+    {
+      mqp1.val++
+      if(mqp1.val>=mqe1.val)
+      {
+        mqp1.val=0
+      }
+      if(mqp1.val==0||mqp1.val>6)
+      {
+        mqn.val=mqp1.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqe1.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr t1.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=t1.txt
+        substr mqw.txt,mq1.txt,0,27
+      }
+    }
+    if(t3.txt!=mqt3.txt)
+    {
+      mqt3.txt=t3.txt
+      strlen t3.txt,mqe3.val
+      mqp3.val=-1
+      mqx.val=0
+      if(mqe3.val>10)
+      {
+        for(mqn.val=0;mqn.val<mqe3.val;mqn.val++)
+        {
+          substr t3.txt,mqs.txt,mqn.val,1
+          spstr "ÆWŒŴœæĦ%MQď@GHNOmÐÑÒÓÔÕÖØĐĜĞĠĢĤŃŅŇŌŎŐ&ACDVwÀÁÂÃÄÅÇĀĂĄĆĈĊ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==56)
+          {
+            spstr "ČĎŉŊŵŸ#+02469<>BKUXYÙÚÛÜÝßđĶŨŪŬŮŰŲŶ$*/3578=?EPRSZbdgopq~ÈÉÊËÞðòóô",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "õöøþĒĔĖĘĚĝğġģĥŁōŏőŔŖŘŚŜŞŠŹŻŽȘFLT^_aehknuvzàáâãäåèéêëñù",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==175)
+          {
+            spstr "úûüāăąēĕėęěħĲĳķĸĹĻĽĿńņňŋŢŤŦũūŭůűųźżžȚ1csxyçýÿćĉċčľ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "ŀśŝşšťŷș`rÏïĩĪĬĴŕŗř!(),.:;[]f{|}ÌÎìîĨīĭĮįĵłţŧ 'IJijltÍíİĺļț-",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ı",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=4
+          if(mql.val<1)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<4)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<7)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<11)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<37)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<62)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<91)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<150)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<212)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<233)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<244)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<270)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<284)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=14
+          }
+        }
+      }
+      if(mqx.val<=187)
+      {
+        mqe3.val=0
+      }
+      if(mqe3.val>0)
+      {
+        mqe3.val+=10
+      }
+    }
+    if(mqe3.val>0)
+    {
+      mqp3.val++
+      if(mqp3.val>=mqe3.val)
+      {
+        mqp3.val=0
+      }
+      if(mqp3.val==0||mqp3.val>6)
+      {
+        mqn.val=mqp3.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqe3.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr t3.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=t3.txt
+        substr mqw.txt,mq3.txt,0,27
+      }
+    }
+    if(t5.txt!=mqt5.txt)
+    {
+      mqt5.txt=t5.txt
+      strlen t5.txt,mqe5.val
+      mqp5.val=-1
+      mqx.val=0
+      if(mqe5.val>5)
+      {
+        for(mqn.val=0;mqn.val<mqe5.val;mqn.val++)
+        {
+          substr t5.txt,mqs.txt,mqn.val,1
+          spstr "ÆWŒŴœæĦ%MQď@GHNOmÐÑÒÓÔÕÖØĐĜĞĠĢĤŃŅŇŌŎŐ&ACDVwÀÁÂÃÄÅÇĀĂĄĆĈĊ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==56)
+          {
+            spstr "ČĎŉŊŵŸ#+02469<>BKUXYÙÚÛÜÝßđĶŨŪŬŮŰŲŶ$*/3578=?EPRSZbdgopq~ÈÉÊËÞðòóô",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "õöøþĒĔĖĘĚĝğġģĥŁōŏőŔŖŘŚŜŞŠŹŻŽȘFLT^_aehknuvzàáâãäåèéêëñù",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==175)
+          {
+            spstr "úûüāăąēĕėęěħĲĳķĸĹĻĽĿńņňŋŢŤŦũūŭůűųźżžȚ1csxyçýÿćĉċčľ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "ŀśŝşšťŷș`rÏïĩĪĬĴŕŗř!(),.:;[]f{|}ÌÎìîĨīĭĮįĵłţŧ 'IJijltÍíİĺļț-",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ı",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=4
+          if(mql.val<1)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<4)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<7)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<11)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<37)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<62)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<91)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<150)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<212)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<233)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<244)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<270)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<284)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=14
+          }
+        }
+      }
+      if(mqx.val<=92)
+      {
+        mqe5.val=0
+      }
+      if(mqe5.val>0)
+      {
+        mqe5.val+=10
+      }
+    }
+    if(mqe5.val>0)
+    {
+      mqp5.val++
+      if(mqp5.val>=mqe5.val)
+      {
+        mqp5.val=0
+      }
+      if(mqp5.val==0||mqp5.val>6)
+      {
+        mqn.val=mqp5.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqe5.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr t5.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=t5.txt
+        substr mqw.txt,mq5.txt,0,14
+      }
+    }
+    if(lc1.txt!=mqtlc1.txt)
+    {
+      mqtlc1.txt=lc1.txt
+      strlen lc1.txt,mqelc1.val
+      mqplc1.val=-1
+      if(mqelc1.val<=13)
+      {
+        mqelc1.val=0
+      }
+      if(mqelc1.val>0)
+      {
+        mqelc1.val+=10
+      }
+    }
+    if(mqelc1.val>0)
+    {
+      mqplc1.val++
+      if(mqplc1.val>=mqelc1.val)
+      {
+        mqplc1.val=0
+      }
+      if(mqplc1.val==0||mqplc1.val>6)
+      {
+        mqn.val=mqplc1.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqelc1.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr lc1.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=lc1.txt
+        substr mqw.txt,mqlc1.txt,0,14
+      }
+    }
+    if(lc2.txt!=mqtlc2.txt)
+    {
+      mqtlc2.txt=lc2.txt
+      strlen lc2.txt,mqelc2.val
+      mqplc2.val=-1
+      mqx.val=0
+      if(mqelc2.val>5)
+      {
+        for(mqn.val=0;mqn.val<mqelc2.val;mqn.val++)
+        {
+          substr lc2.txt,mqs.txt,mqn.val,1
+          spstr "ÆWŒŴœæĦ%MQď@GHNOmÐÑÒÓÔÕÖØĐĜĞĠĢĤŃŅŇŌŎŐ&ACDVwÀÁÂÃÄÅÇĀĂĄĆĈĊ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==56)
+          {
+            spstr "ČĎŉŊŵŸ#+02469<>BKUXYÙÚÛÜÝßđĶŨŪŬŮŰŲŶ$*/3578=?EPRSZbdgopq~ÈÉÊËÞðòóô",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "õöøþĒĔĖĘĚĝğġģĥŁōŏőŔŖŘŚŜŞŠŹŻŽȘFLT^_aehknuvzàáâãäåèéêëñù",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==175)
+          {
+            spstr "úûüāăąēĕėęěħĲĳķĸĹĻĽĿńņňŋŢŤŦũūŭůűųźżžȚ1csxyçýÿćĉċčľ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "ŀśŝşšťŷș`rÏïĩĪĬĴŕŗř!(),.:;[]f{|}ÌÎìîĨīĭĮįĵłţŧ 'IJijltÍíİĺļț-",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ı",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=4
+          if(mql.val<1)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<4)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<7)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<11)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<37)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<62)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<91)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<150)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<212)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<233)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<244)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<270)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<284)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=14
+          }
+        }
+      }
+      if(mqx.val<=93)
+      {
+        mqelc2.val=0
+      }
+      if(mqelc2.val>0)
+      {
+        mqelc2.val+=10
+      }
+    }
+    if(mqelc2.val>0)
+    {
+      mqplc2.val++
+      if(mqplc2.val>=mqelc2.val)
+      {
+        mqplc2.val=0
+      }
+      if(mqplc2.val==0||mqplc2.val>6)
+      {
+        mqn.val=mqplc2.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqelc2.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr lc2.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=lc2.txt
+        substr mqw.txt,mqlc2.txt,0,14
+      }
+    }
+    if(lc3.txt!=mqtlc3.txt)
+    {
+      mqtlc3.txt=lc3.txt
+      strlen lc3.txt,mqelc3.val
+      mqplc3.val=-1
+      mqx.val=0
+      if(mqelc3.val>7)
+      {
+        for(mqn.val=0;mqn.val<mqelc3.val;mqn.val++)
+        {
+          substr lc3.txt,mqs.txt,mqn.val,1
+          spstr "ÆWŒŴœæĦ%MQď@GHNOmÐÑÒÓÔÕÖØĐĜĞĠĢĤŃŅŇŌŎŐ&ACDVwÀÁÂÃÄÅÇĀĂĄĆĈĊ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==56)
+          {
+            spstr "ČĎŉŊŵŸ#+02469<>BKUXYÙÚÛÜÝßđĶŨŪŬŮŰŲŶ$*/3578=?EPRSZbdgopq~ÈÉÊËÞðòóô",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "õöøþĒĔĖĘĚĝğġģĥŁōŏőŔŖŘŚŜŞŠŹŻŽȘFLT^_aehknuvzàáâãäåèéêëñù",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==175)
+          {
+            spstr "úûüāăąēĕėęěħĲĳķĸĹĻĽĿńņňŋŢŤŦũūŭůűųźżžȚ1csxyçýÿćĉċčľ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "ŀśŝşšťŷș`rÏïĩĪĬĴŕŗř!(),.:;[]f{|}ÌÎìîĨīĭĮįĵłţŧ 'IJijltÍíİĺļț-",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ı",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=4
+          if(mql.val<1)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<4)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<7)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<11)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<37)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<62)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<91)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<150)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<212)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<233)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<244)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<270)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<284)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=14
+          }
+        }
+      }
+      if(mqx.val<=126)
+      {
+        mqelc3.val=0
+      }
+      if(mqelc3.val>0)
+      {
+        mqelc3.val+=10
+      }
+    }
+    if(mqelc3.val>0)
+    {
+      mqplc3.val++
+      if(mqplc3.val>=mqelc3.val)
+      {
+        mqplc3.val=0
+      }
+      if(mqplc3.val==0||mqplc3.val>6)
+      {
+        mqn.val=mqplc3.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqelc3.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr lc3.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=lc3.txt
+        substr mqw.txt,mqlc3.txt,0,18
+      }
+    }
+    if(own.txt!=mqtown.txt)
+    {
+      mqtown.txt=own.txt
+      strlen own.txt,mqeown.val
+      mqpown.val=-1
+      mqx.val=0
+      if(mqeown.val>5)
+      {
+        for(mqn.val=0;mqn.val<mqeown.val;mqn.val++)
+        {
+          substr own.txt,mqs.txt,mqn.val,1
+          spstr "WÆŴŒ%æœMQGOmÒÓÔÕÖĜĞĠĢŌŎŐ@HNÑØĤĦŃŅŇŊ&wŵACDVÀÁÂÃÄÅÇÐĀĂĄĆĈĊ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==56)
+          {
+            spstr "ČĎĐŉ#+4KUÙÚÛÜĶŨŪŬŮŰŲ$02569<=>BRXYÝðŔŖŘŶŸ*/378?EPSZbdgopq~ÈÉÊËÞßòó",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "ôõöþďđĒĔĖĘĚĝğġĲōŏőŚŜŞŠŹŻŽȘFehnuèéêëñøùúûüēĕėęěģĥħń",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==171)
+          {
+            spstr "ņňŋũūŭůűųLT^_akvzàáâãäåāăąĳķĸĹĻĽĿŁŢŤŦźżžȚ1cxyçýÿćĉċčŷs",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "ŀśŝşšťșrŕŗř;`{}!(),.:[]f| 'IJtÌÍÎÏĨĪĬĮİĴţŧțijlìíîïĩīĭįıĵĺļľ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==284)
+          {
+            spstr "ł-",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=9
+          if(mql.val<3)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<4)
+          {
+            mqx.val+=3
+          }
+          if(mql.val<7)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<24)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<35)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<60)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<96)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<147)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<180)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<212)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<224)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<232)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<236)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<240)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<268)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<285)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=22
+          }
+        }
+      }
+      if(mqx.val<=170)
+      {
+        mqeown.val=0
+      }
+      if(mqeown.val>0)
+      {
+        mqeown.val+=10
+      }
+    }
+    if(mqeown.val>0)
+    {
+      mqpown.val++
+      if(mqpown.val>=mqeown.val)
+      {
+        mqpown.val=0
+      }
+      if(mqpown.val==0||mqpown.val>6)
+      {
+        mqn.val=mqpown.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqeown.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr own.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=own.txt
+        substr mqw.txt,mqown.txt,0,13
+      }
+    }
+    if(rxf.txt!=mqtrxf.txt)
+    {
+      mqtrxf.txt=rxf.txt
+      strlen rxf.txt,mqerxf.val
+      mqprxf.val=-1
+      if(mqerxf.val<=10)
+      {
+        mqerxf.val=0
+      }
+      if(mqerxf.val>0)
+      {
+        mqerxf.val+=10
+      }
+    }
+    if(mqerxf.val>0)
+    {
+      mqprxf.val++
+      if(mqprxf.val>=mqerxf.val)
+      {
+        mqprxf.val=0
+      }
+      if(mqprxf.val==0||mqprxf.val>6)
+      {
+        mqn.val=mqprxf.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqerxf.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr rxf.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=rxf.txt
+        substr mqw.txt,mqrxf.txt,0,10
+      }
+    }
+    if(txf.txt!=mqtxf.txt)
+    {
+      mqtxf.txt=txf.txt
+      strlen txf.txt,mqexf.val
+      mqpxf.val=-1
+      if(mqexf.val<=10)
+      {
+        mqexf.val=0
+      }
+      if(mqexf.val>0)
+      {
+        mqexf.val+=10
+      }
+    }
+    if(mqexf.val>0)
+    {
+      mqpxf.val++
+      if(mqpxf.val>=mqexf.val)
+      {
+        mqpxf.val=0
+      }
+      if(mqpxf.val==0||mqpxf.val>6)
+      {
+        mqn.val=mqpxf.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqexf.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr txf.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=txf.txt
+        substr mqw.txt,mqxf.txt,0,10
+      }
+    }
+  }
+  fxs0++
+  if(fxs0>=88)
+  {
+    fxs0=0
+  }
+  fxt0=fxs0%22
+  fxt1=fxs0%44
+  if(fxt0>=0)
+  {
+    if(fxt0<10)
+    {
+      if(fxt0==0)
+      {
+        xpic 5,7,8,8,472,486,306
+        xpic 144,31,8,8,472,529,306
+        xpic 194,47,8,8,130,569,306
+        xpic 194,89,8,8,138,569,306
+        xpic 171,242,34,24,14,725,304
+      }
+      if(fxt0==1)
+      {
+        xpic 6,8,15,26,442,699,304
+        xpic 144,31,8,8,472,529,306
+        xpic 194,47,8,8,130,569,306
+        xpic 194,89,8,8,138,569,306
+        xpic 171,242,34,24,14,725,304
+      }
+      if(fxt0==2)
+      {
+        xpic 6,7,29,27,451,280,304
+        xpic 190,31,78,10,86,351,306
+        xpic 206,49,69,32,338,185,304
+        xpic 215,91,50,33,138,185,304
+        xpic 171,242,34,24,48,725,304
+      }
+      if(fxt0==3)
+      {
+        xpic 5,7,40,27,436,339,304
+        xpic 190,31,78,10,86,351,306
+        xpic 206,49,69,32,338,185,304
+        xpic 215,91,50,33,138,185,304
+        xpic 171,242,34,24,48,725,304
+      }
+      if(fxt0==4)
+      {
+        xpic 5,7,49,27,393,619,304
+        xpic 190,31,78,10,164,351,306
+        xpic 206,49,69,33,0,185,304
+        xpic 215,91,50,33,188,185,304
+        xpic 171,242,34,24,82,725,304
+      }
+      if(fxt0==5)
+      {
+        xpic 6,7,57,27,410,563,304
+        xpic 190,31,78,10,164,351,306
+        xpic 206,49,69,33,0,185,304
+        xpic 215,91,50,33,188,185,304
+        xpic 171,242,34,24,82,725,304
+      }
+      if(fxt0==6)
+      {
+        xpic 6,7,71,27,180,619,304
+        xpic 190,31,78,10,242,351,306
+        xpic 205,49,70,33,312,1566,303
+        xpic 215,91,50,33,238,185,304
+        xpic 171,242,34,24,116,725,304
+      }
+      if(fxt0==7)
+      {
+        xpic 17,7,68,27,410,535,304
+        xpic 190,31,78,10,242,351,306
+        xpic 205,49,70,33,312,1566,303
+        xpic 215,91,50,33,238,185,304
+        xpic 171,242,34,24,116,725,304
+      }
+      if(fxt0==8)
+      {
+        xpic 26,7,69,27,410,479,304
+        xpic 190,31,78,10,242,351,306
+        xpic 205,49,70,33,312,1566,303
+        xpic 215,91,50,33,238,185,304
+        xpic 171,242,34,24,116,725,304
+      }
+      if(fxt0==9)
+      {
+        xpic 35,7,74,28,82,591,304
+        xpic 190,31,78,10,242,351,306
+        xpic 205,49,70,33,312,1566,303
+        xpic 215,91,50,33,238,185,304
+        xpic 171,242,34,24,116,725,304
+      }
+    }
+  }
+  if(fxt0>=10)
+  {
+    if(fxt0<20)
+    {
+      if(fxt0==10)
+      {
+        xpic 46,8,71,27,251,619,304
+        xpic 190,31,78,10,242,351,306
+        xpic 205,49,70,33,312,1566,303
+        xpic 215,91,50,33,238,185,304
+        xpic 171,242,34,24,116,725,304
+      }
+      if(fxt0==11)
+      {
+        xpic 55,7,71,29,392,250,304
+        xpic 190,31,78,10,164,351,306
+        xpic 205,49,70,33,382,1566,303
+        xpic 215,91,50,33,188,185,304
+        xpic 171,242,34,24,82,725,304
+      }
+      if(fxt0==12)
+      {
+        xpic 64,7,71,29,131,310,304
+        xpic 190,31,78,10,242,351,306
+        xpic 205,49,70,33,312,1566,303
+        xpic 215,91,50,33,238,185,304
+        xpic 171,242,34,24,116,725,304
+      }
+      if(fxt0==13)
+      {
+        xpic 75,7,60,29,202,310,304
+        xpic 190,31,78,10,164,351,306
+        xpic 205,49,70,33,382,1566,303
+        xpic 215,91,50,33,188,185,304
+        xpic 171,242,34,24,82,725,304
+      }
+      if(fxt0==14)
+      {
+        xpic 91,7,45,28,410,395,304
+        xpic 190,31,78,10,164,351,306
+        xpic 206,49,69,33,0,185,304
+        xpic 215,91,50,33,188,185,304
+        xpic 171,242,34,24,82,725,304
+      }
+      if(fxt0==15)
+      {
+        xpic 97,7,39,27,45,646,304
+        xpic 190,31,78,10,86,351,306
+        xpic 206,49,69,33,69,185,304
+        xpic 215,91,50,33,138,185,304
+        xpic 171,242,34,24,48,725,304
+      }
+      if(fxt0==16)
+      {
+        xpic 107,7,29,27,123,646,304
+        xpic 190,31,78,10,164,351,306
+        xpic 206,49,69,33,0,185,304
+        xpic 215,91,50,33,188,185,304
+        xpic 171,242,34,24,82,725,304
+      }
+      if(fxt0==17)
+      {
+        xpic 118,8,17,26,456,646,304
+        xpic 190,31,78,10,86,351,306
+        xpic 206,49,69,33,69,185,304
+        xpic 215,91,50,33,138,185,304
+        xpic 171,242,34,24,48,725,304
+      }
+      if(fxt0==18)
+      {
+        xpic 127,20,7,14,466,612,305
+        xpic 190,31,78,10,86,351,306
+        xpic 206,49,69,32,338,185,304
+        xpic 215,91,50,33,138,185,304
+        xpic 171,242,34,24,48,725,304
+      }
+      if(fxt0==19)
+      {
+        xpic 5,7,8,8,472,486,306
+        xpic 190,31,78,10,320,351,306
+        xpic 206,49,69,32,407,185,304
+        xpic 215,91,50,33,288,185,304
+        xpic 171,242,34,24,14,725,304
+      }
+    }
+  }
+  if(fxt0>=20)
+  {
+    if(fxt0<30)
+    {
+      if(fxt0==20)
+      {
+        xpic 5,7,8,8,472,486,306
+        xpic 144,31,8,8,472,529,306
+        xpic 194,47,8,8,130,569,306
+        xpic 194,89,8,8,138,569,306
+        xpic 171,242,34,24,14,725,304
+      }
+      if(fxt0==21)
+      {
+        xpic 5,7,8,8,472,486,306
+        xpic 144,31,8,8,472,529,306
+        xpic 194,47,8,8,130,569,306
+        xpic 194,89,8,8,138,569,306
+        xpic 171,242,34,24,14,725,304
+      }
+    }
+  }
+  if(fxt1>=0)
+  {
+    if(fxt1<10)
+    {
+      if(fxt1==0)
+      {
+        xpic 0,45,15,15,234,770,305
+        xpic 177,45,17,15,96,724,305
+        xpic 0,118,15,12,323,204,306
+        xpic 0,114,6,4,360,1237,306
+        xpic 177,118,17,12,452,24,306
+        xpic 186,114,8,4,122,1233,306
+        xpic 186,60,8,2,459,1279,306
+        xpic 186,62,8,25,94,905,303
+        xpic 186,87,8,27,284,418,303
+        xpic 0,60,6,2,473,1290,306
+        xpic 0,62,6,52,300,649,303
+        xpic 15,45,72,12,310,84,306
+        xpic 87,45,22,12,375,1587,304
+        xpic 109,45,15,12,45,228,306
+        xpic 124,45,46,12,412,1587,304
+        xpic 170,45,7,12,470,676,305
+        xpic 15,118,162,12,303,1517,305
+        xpic 286,45,17,15,391,740,305
+        xpic 465,45,15,15,435,785,305
+        xpic 286,118,17,12,51,192,306
+        xpic 286,114,8,4,8,1237,306
+        xpic 465,118,15,12,240,240,306
+        xpic 474,114,6,4,150,1241,306
+        xpic 474,60,6,1,54,1317,306
+        xpic 474,61,6,53,306,648,303
+        xpic 286,60,8,1,469,1312,306
+        xpic 286,61,8,26,102,904,303
+        xpic 286,87,8,27,292,418,303
+        xpic 303,45,82,12,300,1565,305
+        xpic 385,45,21,12,129,1529,305
+        xpic 406,45,15,12,435,252,306
+        xpic 421,45,37,12,165,1529,305
+        xpic 458,45,7,12,269,276,306
+        xpic 303,118,162,12,47,1541,305
+      }
+      if(fxt1==1)
+      {
+        xpic 0,45,15,15,249,770,305
+        xpic 177,45,17,15,113,724,305
+        xpic 0,118,15,12,338,204,306
+        xpic 0,114,6,4,366,1237,306
+        xpic 177,118,17,12,452,36,306
+        xpic 186,114,8,4,130,1233,306
+        xpic 186,60,8,2,467,1279,306
+        xpic 186,62,8,37,94,893,303
+        xpic 186,99,8,15,284,418,303
+        xpic 0,60,6,2,473,1292,306
+        xpic 0,62,6,52,300,661,303
+        xpic 15,45,72,12,382,84,306
+        xpic 87,45,22,12,363,1587,304
+        xpic 109,45,15,12,60,228,306
+        xpic 124,45,46,12,400,1587,304
+        xpic 170,45,7,12,472,708,305
+        xpic 15,118,162,12,315,1517,305
+        xpic 286,45,17,15,408,740,305
+        xpic 465,45,15,15,450,785,305
+        xpic 286,118,17,12,68,192,306
+        xpic 286,114,8,4,16,1237,306
+        xpic 465,118,15,12,255,240,306
+        xpic 474,114,6,4,156,1241,306
+        xpic 474,60,6,1,60,1317,306
+        xpic 474,61,6,53,306,660,303
+        xpic 286,60,8,1,428,1313,306
+        xpic 286,61,8,38,102,892,303
+        xpic 286,99,8,15,292,418,303
+        xpic 303,45,82,12,382,1565,305
+        xpic 385,45,21,12,141,1529,305
+        xpic 406,45,15,12,450,252,306
+        xpic 421,45,37,12,177,1529,305
+        xpic 458,45,7,12,276,276,306
+        xpic 303,118,162,12,35,1541,305
+      }
+      if(fxt1==2)
+      {
+        xpic 0,45,15,15,264,770,305
+        xpic 177,45,17,15,130,724,305
+        xpic 0,118,15,12,353,204,306
+        xpic 0,114,6,4,372,1237,306
+        xpic 177,118,17,12,452,48,306
+        xpic 186,114,8,4,138,1233,306
+        xpic 186,60,8,2,459,1286,306
+        xpic 186,62,8,48,94,882,303
+        xpic 186,110,8,4,284,418,303
+        xpic 0,60,6,2,473,1294,306
+        xpic 0,62,6,52,300,672,303
+        xpic 15,45,72,12,0,96,306
+        xpic 87,45,22,12,352,1587,304
+        xpic 109,45,15,12,75,228,306
+        xpic 124,45,46,12,389,1587,304
+        xpic 170,45,7,12,470,724,305
+        xpic 15,118,154,12,326,1517,305
+        xpic 169,118,8,12,447,60,306
+        xpic 286,45,17,15,425,740,305
+        xpic 465,45,15,15,465,785,305
+        xpic 286,118,17,12,85,192,306
+        xpic 286,114,8,4,24,1237,306
+        xpic 465,118,15,12,270,240,306
+        xpic 474,114,6,4,162,1241,306
+        xpic 474,60,6,1,66,1317,306
+        xpic 474,61,6,53,306,671,303
+        xpic 286,60,8,1,436,1313,306
+        xpic 286,61,8,49,102,881,303
+        xpic 286,110,8,4,292,418,303
+        xpic 303,45,82,12,0,1577,305
+        xpic 385,45,21,12,152,1529,305
+        xpic 406,45,15,12,465,252,306
+        xpic 421,45,37,12,188,1529,305
+        xpic 458,45,7,12,283,276,306
+        xpic 303,118,162,12,24,1541,305
+      }
+      if(fxt1==3)
+      {
+        xpic 0,45,15,15,279,770,305
+        xpic 177,45,17,15,147,724,305
+        xpic 0,118,15,12,368,204,306
+        xpic 0,114,6,4,378,1237,306
+        xpic 177,118,17,12,454,84,306
+        xpic 186,114,8,4,146,1233,306
+        xpic 186,60,8,2,467,1286,306
+        xpic 186,62,8,52,94,870,303
+        xpic 0,60,6,2,473,1296,306
+        xpic 0,62,6,52,300,684,303
+        xpic 15,45,72,12,72,96,306
+        xpic 87,45,22,12,340,1587,304
+        xpic 109,45,15,12,90,228,306
+        xpic 124,45,46,12,377,1587,304
+        xpic 170,45,7,12,472,1419,305
+        xpic 15,118,142,12,338,1517,305
+        xpic 157,118,20,12,447,60,306
+        xpic 286,45,17,15,442,740,305
+        xpic 465,45,15,15,0,800,305
+        xpic 286,118,17,12,102,192,306
+        xpic 286,114,8,4,32,1237,306
+        xpic 465,118,15,12,285,240,306
+        xpic 474,114,6,4,168,1241,306
+        xpic 474,60,6,1,72,1317,306
+        xpic 474,61,6,53,306,683,303
+        xpic 286,60,8,1,444,1313,306
+        xpic 286,61,8,53,102,869,303
+        xpic 303,45,82,12,82,1577,305
+        xpic 385,45,21,12,164,1529,305
+        xpic 406,45,15,12,0,264,306
+        xpic 421,45,37,12,200,1529,305
+        xpic 458,45,7,12,290,276,306
+        xpic 303,118,162,12,12,1541,305
+      }
+      if(fxt1==4)
+      {
+        xpic 0,45,15,15,294,770,305
+        xpic 177,45,17,15,164,724,305
+        xpic 0,118,15,12,383,204,306
+        xpic 0,114,6,4,384,1237,306
+        xpic 177,118,17,12,432,96,306
+        xpic 186,114,8,4,154,1233,306
+        xpic 186,60,8,2,465,1288,306
+        xpic 186,62,8,52,94,858,303
+        xpic 0,60,6,2,404,1298,306
+        xpic 0,62,6,42,300,696,303
+        xpic 0,104,6,10,110,738,303
+        xpic 15,45,72,12,144,96,306
+        xpic 87,45,22,12,328,1587,304
+        xpic 109,45,15,12,105,228,306
+        xpic 124,45,46,12,365,1587,304
+        xpic 170,45,7,12,470,1433,305
+        xpic 15,118,130,12,350,1517,305
+        xpic 145,118,32,12,447,60,306
+        xpic 286,45,17,15,459,740,305
+        xpic 465,45,15,15,15,800,305
+        xpic 286,118,17,12,119,192,306
+        xpic 286,114,8,4,40,1237,306
+        xpic 465,118,15,12,300,240,306
+        xpic 474,114,6,4,174,1241,306
+        xpic 474,60,6,1,78,1317,306
+        xpic 474,61,6,43,306,695,303
+        xpic 474,104,6,10,116,738,303
+        xpic 286,60,8,1,452,1313,306
+        xpic 286,61,8,53,102,857,303
+        xpic 303,45,82,12,164,1577,305
+        xpic 385,45,21,12,176,1529,305
+        xpic 406,45,15,12,15,264,306
+        xpic 421,45,37,12,212,1529,305
+        xpic 458,45,7,12,297,276,306
+        xpic 303,118,162,12,0,1541,305
+      }
+      if(fxt1==5)
+      {
+        xpic 0,45,15,15,309,770,305
+        xpic 177,45,17,15,181,724,305
+        xpic 0,118,15,12,398,204,306
+        xpic 0,114,6,4,390,1237,306
+        xpic 177,118,17,12,449,96,306
+        xpic 186,114,8,4,162,1233,306
+        xpic 186,60,8,2,465,1290,306
+        xpic 186,62,8,52,94,847,303
+        xpic 0,60,6,2,410,1298,306
+        xpic 0,62,6,31,300,707,303
+        xpic 0,93,6,21,110,738,303
+        xpic 15,45,72,12,216,96,306
+        xpic 87,45,22,12,317,1587,304
+        xpic 109,45,15,12,120,228,306
+        xpic 124,45,46,12,354,1587,304
+        xpic 170,45,7,12,472,1489,305
+        xpic 15,118,119,12,361,1517,305
+        xpic 134,118,32,12,447,60,306
+        xpic 166,118,11,12,0,1517,305
+        xpic 286,45,17,15,0,755,305
+        xpic 465,45,15,15,30,800,305
+        xpic 286,118,17,12,136,192,306
+        xpic 286,114,8,4,48,1237,306
+        xpic 465,118,15,12,315,240,306
+        xpic 474,114,6,4,180,1241,306
+        xpic 474,60,6,1,84,1317,306
+        xpic 474,61,6,32,306,706,303
+        xpic 474,93,6,21,116,738,303
+        xpic 286,60,8,1,460,1313,306
+        xpic 286,61,8,53,102,846,303
+        xpic 303,45,82,12,246,1577,305
+        xpic 385,45,21,12,187,1529,305
+        xpic 406,45,15,12,30,264,306
+        xpic 421,45,37,12,223,1529,305
+        xpic 458,45,7,12,304,276,306
+        xpic 303,118,11,12,463,72,306
+        xpic 314,118,151,12,0,1541,305
+      }
+      if(fxt1==6)
+      {
+        xpic 0,45,15,15,324,770,305
+        xpic 177,45,17,15,198,724,305
+        xpic 0,118,15,12,413,204,306
+        xpic 0,114,6,4,396,1237,306
+        xpic 177,118,17,12,432,108,306
+        xpic 186,114,8,4,170,1233,306
+        xpic 186,60,8,2,465,1292,306
+        xpic 186,62,8,52,94,835,303
+        xpic 0,60,6,2,416,1298,306
+        xpic 0,62,6,19,300,719,303
+        xpic 0,81,6,33,110,738,303
+        xpic 15,45,72,12,288,96,306
+        xpic 87,45,22,12,305,1587,304
+        xpic 109,45,15,12,135,228,306
+        xpic 124,45,46,12,342,1587,304
+        xpic 170,45,7,12,468,1503,305
+        xpic 15,118,107,12,373,1517,305
+        xpic 122,118,32,12,447,60,306
+        xpic 154,118,23,12,0,1517,305
+        xpic 286,45,17,15,17,755,305
+        xpic 465,45,15,15,45,800,305
+        xpic 286,118,17,12,153,192,306
+        xpic 286,114,8,4,56,1237,306
+        xpic 465,118,15,12,330,240,306
+        xpic 474,114,6,4,186,1241,306
+        xpic 474,60,6,1,90,1317,306
+        xpic 474,61,6,20,306,718,303
+        xpic 474,81,6,33,116,738,303
+        xpic 286,60,8,1,468,1313,306
+        xpic 286,61,8,53,102,834,303
+        xpic 303,45,82,12,328,1577,305
+        xpic 385,45,21,12,199,1529,305
+        xpic 406,45,15,12,45,264,306
+        xpic 421,45,37,12,235,1529,305
+        xpic 458,45,7,12,311,276,306
+        xpic 303,118,23,12,451,72,306
+        xpic 326,118,139,12,0,1541,305
+      }
+      if(fxt1==7)
+      {
+        xpic 0,45,15,15,339,770,305
+        xpic 177,45,17,15,215,724,305
+        xpic 0,118,15,12,428,204,306
+        xpic 0,114,6,4,402,1237,306
+        xpic 177,118,17,12,449,108,306
+        xpic 186,114,8,4,178,1233,306
+        xpic 186,60,8,2,465,1294,306
+        xpic 186,62,8,52,94,824,303
+        xpic 0,60,6,2,422,1298,306
+        xpic 0,62,6,8,300,730,303
+        xpic 0,70,6,44,110,738,303
+        xpic 15,45,72,12,360,96,306
+        xpic 87,45,22,12,294,1587,304
+        xpic 109,45,15,12,150,228,306
+        xpic 124,45,46,12,331,1587,304
+        xpic 170,45,7,12,473,0,306
+        xpic 15,118,96,12,384,1517,305
+        xpic 111,118,32,12,447,60,306
+        xpic 143,118,34,12,0,1517,305
+        xpic 286,45,17,15,34,755,305
+        xpic 465,45,15,15,60,800,305
+        xpic 286,118,17,12,170,192,306
+        xpic 286,114,8,4,64,1237,306
+        xpic 465,118,15,12,345,240,306
+        xpic 474,114,6,4,192,1241,306
+        xpic 474,60,6,1,96,1317,306
+        xpic 474,61,6,9,306,729,303
+        xpic 474,70,6,44,116,738,303
+        xpic 286,60,8,1,428,1314,306
+        xpic 286,61,8,53,102,823,303
+        xpic 303,45,82,12,0,0,306
+        xpic 385,45,21,12,210,1529,305
+        xpic 406,45,15,12,60,264,306
+        xpic 421,45,37,12,246,1529,305
+        xpic 458,45,7,12,318,276,306
+        xpic 303,118,2,12,478,1541,305
+        xpic 305,118,32,12,442,72,306
+        xpic 337,118,128,12,0,1541,305
+      }
+      if(fxt1==8)
+      {
+        xpic 0,45,15,15,354,770,305
+        xpic 177,45,17,15,232,724,305
+        xpic 0,118,15,12,443,204,306
+        xpic 0,114,6,4,408,1237,306
+        xpic 177,118,17,12,432,120,306
+        xpic 186,114,8,4,186,1233,306
+        xpic 186,60,8,2,465,1296,306
+        xpic 186,62,8,52,94,812,303
+        xpic 0,60,6,2,428,1298,306
+        xpic 0,62,6,52,110,742,303
+        xpic 15,45,72,12,0,108,306
+        xpic 87,45,22,12,282,1587,304
+        xpic 109,45,15,12,165,228,306
+        xpic 124,45,46,12,319,1587,304
+        xpic 170,45,7,12,469,12,306
+        xpic 15,118,84,12,396,1517,305
+        xpic 99,118,32,12,447,60,306
+        xpic 131,118,46,12,0,1517,305
+        xpic 286,45,17,15,51,755,305
+        xpic 465,45,15,15,75,800,305
+        xpic 286,118,17,12,187,192,306
+        xpic 286,114,8,4,72,1237,306
+        xpic 465,118,15,12,360,240,306
+        xpic 474,114,6,4,198,1241,306
+        xpic 474,60,6,1,102,1317,306
+        xpic 474,61,6,53,116,741,303
+        xpic 286,60,8,1,436,1314,306
+        xpic 286,61,8,53,102,811,303
+        xpic 303,45,82,12,82,0,306
+        xpic 385,45,21,12,222,1529,305
+        xpic 406,45,15,12,75,264,306
+        xpic 421,45,37,12,258,1529,305
+        xpic 458,45,7,12,325,276,306
+        xpic 303,118,14,12,466,1541,305
+        xpic 317,118,32,12,442,72,306
+        xpic 349,118,116,12,0,1541,305
+      }
+      if(fxt1==9)
+      {
+        xpic 0,45,15,15,369,770,305
+        xpic 177,45,17,15,249,724,305
+        xpic 0,118,15,12,458,204,306
+        xpic 0,114,6,4,414,1237,306
+        xpic 177,118,17,12,449,120,306
+        xpic 186,114,8,4,194,1233,306
+        xpic 186,60,8,2,124,1298,306
+        xpic 186,62,8,52,94,800,303
+        xpic 0,60,6,2,434,1298,306
+        xpic 0,62,6,52,110,754,303
+        xpic 15,45,72,12,72,108,306
+        xpic 87,45,22,12,270,1587,304
+        xpic 109,45,15,12,180,228,306
+        xpic 124,45,46,12,307,1587,304
+        xpic 170,45,7,12,469,24,306
+        xpic 15,118,72,12,408,1517,305
+        xpic 87,118,32,12,447,60,306
+        xpic 119,118,58,12,0,1517,305
+        xpic 286,45,17,15,68,755,305
+        xpic 465,45,15,15,90,800,305
+        xpic 286,118,17,12,204,192,306
+        xpic 286,114,8,4,80,1237,306
+        xpic 465,118,15,12,375,240,306
+        xpic 474,114,6,4,204,1241,306
+        xpic 474,60,6,1,108,1317,306
+        xpic 474,61,6,53,116,753,303
+        xpic 286,60,8,1,444,1314,306
+        xpic 286,61,8,53,102,799,303
+        xpic 303,45,82,12,164,0,306
+        xpic 385,45,21,12,234,1529,305
+        xpic 406,45,15,12,90,264,306
+        xpic 421,45,37,12,270,1529,305
+        xpic 458,45,7,12,332,276,306
+        xpic 303,118,26,12,454,1541,305
+        xpic 329,118,32,12,442,72,306
+        xpic 361,118,104,12,0,1541,305
+      }
+    }
+  }
+  if(fxt1>=10)
+  {
+    if(fxt1<20)
+    {
+      if(fxt1==10)
+      {
+        xpic 0,45,15,15,384,770,305
+        xpic 177,45,17,15,266,724,305
+        xpic 0,118,15,12,0,216,306
+        xpic 0,114,6,4,420,1237,306
+        xpic 177,118,17,12,432,132,306
+        xpic 186,114,8,4,202,1233,306
+        xpic 186,60,8,2,132,1298,306
+        xpic 186,62,8,52,94,789,303
+        xpic 0,60,6,2,440,1298,306
+        xpic 0,62,6,52,110,765,303
+        xpic 15,45,72,12,144,108,306
+        xpic 87,45,22,12,259,1587,304
+        xpic 109,45,15,12,195,228,306
+        xpic 124,45,46,12,296,1587,304
+        xpic 170,45,7,12,469,36,306
+        xpic 15,118,61,12,419,1517,305
+        xpic 76,118,32,12,447,60,306
+        xpic 108,118,69,12,0,1517,305
+        xpic 286,45,17,15,85,755,305
+        xpic 465,45,15,15,105,800,305
+        xpic 286,118,17,12,221,192,306
+        xpic 286,114,8,4,88,1237,306
+        xpic 465,118,15,12,390,240,306
+        xpic 474,114,6,4,210,1241,306
+        xpic 474,60,6,1,114,1317,306
+        xpic 474,61,6,53,116,764,303
+        xpic 286,60,8,1,452,1314,306
+        xpic 286,61,8,53,102,788,303
+        xpic 303,45,82,12,246,0,306
+        xpic 385,45,21,12,245,1529,305
+        xpic 406,45,15,12,105,264,306
+        xpic 421,45,37,12,281,1529,305
+        xpic 458,45,7,12,339,276,306
+        xpic 303,118,37,12,443,1541,305
+        xpic 340,118,32,12,442,72,306
+        xpic 372,118,93,12,0,1541,305
+      }
+      if(fxt1==11)
+      {
+        xpic 0,45,15,15,399,770,305
+        xpic 177,45,17,15,283,724,305
+        xpic 0,118,15,12,15,216,306
+        xpic 0,114,6,4,426,1237,306
+        xpic 177,118,17,12,449,132,306
+        xpic 186,114,8,4,210,1233,306
+        xpic 186,60,8,2,140,1298,306
+        xpic 186,62,8,52,94,777,303
+        xpic 0,60,6,2,446,1298,306
+        xpic 0,62,6,52,110,777,303
+        xpic 15,45,72,12,216,108,306
+        xpic 87,45,22,12,247,1587,304
+        xpic 109,45,15,12,210,228,306
+        xpic 124,45,46,12,284,1587,304
+        xpic 170,45,7,12,469,48,306
+        xpic 15,118,49,12,431,1517,305
+        xpic 64,118,32,12,447,60,306
+        xpic 96,118,81,12,0,1517,305
+        xpic 286,45,17,15,102,755,305
+        xpic 465,45,15,15,120,800,305
+        xpic 286,118,17,12,238,192,306
+        xpic 286,114,8,4,96,1237,306
+        xpic 465,118,15,12,405,240,306
+        xpic 474,114,6,4,216,1241,306
+        xpic 474,60,6,1,120,1317,306
+        xpic 474,61,6,53,116,776,303
+        xpic 286,60,8,1,460,1314,306
+        xpic 286,61,8,53,102,776,303
+        xpic 303,45,82,12,328,0,306
+        xpic 385,45,21,12,257,1529,305
+        xpic 406,45,15,12,120,264,306
+        xpic 421,45,37,12,293,1529,305
+        xpic 458,45,7,12,346,276,306
+        xpic 303,118,49,12,431,1541,305
+        xpic 352,118,32,12,442,72,306
+        xpic 384,118,81,12,0,1541,305
+      }
+      if(fxt1==12)
+      {
+        xpic 0,45,15,15,414,770,305
+        xpic 177,45,17,15,300,724,305
+        xpic 0,118,15,12,30,216,306
+        xpic 0,114,6,4,432,1237,306
+        xpic 177,118,17,12,432,144,306
+        xpic 186,114,8,4,218,1233,306
+        xpic 186,60,8,2,148,1298,306
+        xpic 186,62,8,52,94,765,303
+        xpic 0,60,6,2,452,1298,306
+        xpic 0,62,6,52,110,789,303
+        xpic 15,45,72,12,288,108,306
+        xpic 87,45,22,12,235,1587,304
+        xpic 109,45,15,12,225,228,306
+        xpic 124,45,46,12,272,1587,304
+        xpic 170,45,7,12,471,84,306
+        xpic 15,118,37,12,443,1517,305
+        xpic 52,118,32,12,447,60,306
+        xpic 84,118,93,12,0,1517,305
+        xpic 286,45,17,15,119,755,305
+        xpic 465,45,15,15,135,800,305
+        xpic 286,118,17,12,255,192,306
+        xpic 286,114,8,4,104,1237,306
+        xpic 465,118,15,12,420,240,306
+        xpic 474,114,6,4,222,1241,306
+        xpic 474,60,6,1,126,1317,306
+        xpic 474,61,6,53,116,788,303
+        xpic 286,60,8,1,468,1314,306
+        xpic 286,61,8,53,102,764,303
+        xpic 303,45,82,12,0,12,306
+        xpic 385,45,21,12,269,1529,305
+        xpic 406,45,15,12,135,264,306
+        xpic 421,45,37,12,305,1529,305
+        xpic 458,45,7,12,353,276,306
+        xpic 303,118,61,12,419,1541,305
+        xpic 364,118,32,12,442,72,306
+        xpic 396,118,69,12,0,1541,305
+      }
+      if(fxt1==13)
+      {
+        xpic 0,45,15,15,429,770,305
+        xpic 177,45,17,15,317,724,305
+        xpic 0,118,15,12,45,216,306
+        xpic 0,114,6,4,438,1237,306
+        xpic 177,118,17,12,449,144,306
+        xpic 186,114,8,4,226,1233,306
+        xpic 186,60,8,2,156,1298,306
+        xpic 186,62,8,52,94,754,303
+        xpic 0,60,6,2,458,1298,306
+        xpic 0,62,6,52,110,800,303
+        xpic 15,45,72,12,360,108,306
+        xpic 87,45,22,12,224,1587,304
+        xpic 109,45,15,12,240,228,306
+        xpic 124,45,46,12,261,1587,304
+        xpic 170,45,7,12,466,96,306
+        xpic 15,118,26,12,454,1517,305
+        xpic 41,118,32,12,447,60,306
+        xpic 73,118,104,12,0,1517,305
+        xpic 286,45,17,15,136,755,305
+        xpic 465,45,15,15,150,800,305
+        xpic 286,118,17,12,272,192,306
+        xpic 286,114,8,4,112,1237,306
+        xpic 465,118,15,12,435,240,306
+        xpic 474,114,6,4,228,1241,306
+        xpic 474,60,6,1,132,1317,306
+        xpic 474,61,6,53,116,799,303
+        xpic 286,60,8,1,422,1315,306
+        xpic 286,61,8,53,102,753,303
+        xpic 303,45,82,12,82,12,306
+        xpic 385,45,21,12,280,1529,305
+        xpic 406,45,15,12,150,264,306
+        xpic 421,45,37,12,316,1529,305
+        xpic 458,45,7,12,360,276,306
+        xpic 303,118,72,12,408,1541,305
+        xpic 375,118,32,12,442,72,306
+        xpic 407,118,58,12,0,1541,305
+      }
+      if(fxt1==14)
+      {
+        xpic 0,45,15,15,444,770,305
+        xpic 177,45,17,15,334,724,305
+        xpic 0,118,15,12,60,216,306
+        xpic 0,114,6,4,444,1237,306
+        xpic 177,118,17,12,432,156,306
+        xpic 186,114,8,4,234,1233,306
+        xpic 186,60,8,2,164,1298,306
+        xpic 186,62,8,52,94,742,303
+        xpic 0,60,6,2,464,1298,306
+        xpic 0,62,6,52,110,812,303
+        xpic 15,45,72,12,0,120,306
+        xpic 87,45,22,12,212,1587,304
+        xpic 109,45,15,12,255,228,306
+        xpic 124,45,46,12,249,1587,304
+        xpic 170,45,7,12,473,96,306
+        xpic 15,118,14,12,466,1517,305
+        xpic 29,118,32,12,447,60,306
+        xpic 61,118,116,12,0,1517,305
+        xpic 286,45,17,15,153,755,305
+        xpic 465,45,15,15,165,800,305
+        xpic 286,118,17,12,289,192,306
+        xpic 286,114,8,4,120,1237,306
+        xpic 465,118,15,12,450,240,306
+        xpic 474,114,6,4,234,1241,306
+        xpic 474,60,6,1,138,1317,306
+        xpic 474,61,6,53,116,811,303
+        xpic 286,60,8,1,430,1315,306
+        xpic 286,61,8,53,102,741,303
+        xpic 303,45,82,12,164,12,306
+        xpic 385,45,21,12,292,1529,305
+        xpic 406,45,15,12,165,264,306
+        xpic 421,45,37,12,328,1529,305
+        xpic 458,45,7,12,367,276,306
+        xpic 303,118,84,12,396,1541,305
+        xpic 387,118,32,12,442,72,306
+        xpic 419,118,46,12,0,1541,305
+      }
+      if(fxt1==15)
+      {
+        xpic 0,45,15,15,459,770,305
+        xpic 177,45,17,15,351,724,305
+        xpic 0,118,15,12,75,216,306
+        xpic 0,114,6,4,450,1237,306
+        xpic 177,118,17,12,449,156,306
+        xpic 186,114,8,4,242,1233,306
+        xpic 186,60,8,2,172,1298,306
+        xpic 186,62,8,8,284,730,303
+        xpic 186,70,8,44,94,738,303
+        xpic 0,60,6,2,470,1298,306
+        xpic 0,62,6,52,110,824,303
+        xpic 15,45,72,12,72,120,306
+        xpic 87,45,22,12,200,1587,304
+        xpic 109,45,15,12,270,228,306
+        xpic 124,45,46,12,237,1587,304
+        xpic 170,45,7,12,466,108,306
+        xpic 15,118,2,12,478,1517,305
+        xpic 17,118,32,12,447,60,306
+        xpic 49,118,128,12,0,1517,305
+        xpic 286,45,17,15,170,755,305
+        xpic 465,45,15,15,180,800,305
+        xpic 286,118,17,12,306,192,306
+        xpic 286,114,8,4,128,1237,306
+        xpic 465,118,15,12,465,240,306
+        xpic 474,114,6,4,240,1241,306
+        xpic 474,60,6,1,144,1317,306
+        xpic 474,61,6,53,116,823,303
+        xpic 286,60,8,1,438,1315,306
+        xpic 286,61,8,9,292,729,303
+        xpic 286,70,8,44,102,738,303
+        xpic 303,45,82,12,246,12,306
+        xpic 385,45,21,12,304,1529,305
+        xpic 406,45,15,12,180,264,306
+        xpic 421,45,37,12,340,1529,305
+        xpic 458,45,7,12,374,276,306
+        xpic 303,118,96,12,384,1541,305
+        xpic 399,118,32,12,442,72,306
+        xpic 431,118,34,12,0,1541,305
+      }
+      if(fxt1==16)
+      {
+        xpic 0,45,15,15,0,785,305
+        xpic 177,45,17,15,368,724,305
+        xpic 0,118,15,12,90,216,306
+        xpic 0,114,6,4,456,1237,306
+        xpic 177,118,17,12,432,168,306
+        xpic 186,114,8,4,250,1233,306
+        xpic 186,60,8,2,180,1298,306
+        xpic 186,62,8,19,284,719,303
+        xpic 186,81,8,33,94,738,303
+        xpic 0,60,6,2,0,1300,306
+        xpic 0,62,6,52,110,835,303
+        xpic 15,45,72,12,144,120,306
+        xpic 87,45,22,12,189,1587,304
+        xpic 109,45,15,12,285,228,306
+        xpic 124,45,46,12,226,1587,304
+        xpic 170,45,7,12,473,108,306
+        xpic 15,118,23,12,456,60,306
+        xpic 38,118,139,12,0,1517,305
+        xpic 286,45,17,15,187,755,305
+        xpic 465,45,15,15,195,800,305
+        xpic 286,118,17,12,323,192,306
+        xpic 286,114,8,4,136,1237,306
+        xpic 465,118,15,12,0,252,306
+        xpic 474,114,6,4,246,1241,306
+        xpic 474,60,6,1,150,1317,306
+        xpic 474,61,6,53,116,834,303
+        xpic 286,60,8,1,446,1315,306
+        xpic 286,61,8,20,292,718,303
+        xpic 286,81,8,33,102,738,303
+        xpic 303,45,82,12,328,12,306
+        xpic 385,45,21,12,315,1529,305
+        xpic 406,45,15,12,195,264,306
+        xpic 421,45,37,12,351,1529,305
+        xpic 458,45,7,12,381,276,306
+        xpic 303,118,107,12,373,1541,305
+        xpic 410,118,32,12,442,72,306
+        xpic 442,118,23,12,0,1541,305
+      }
+      if(fxt1==17)
+      {
+        xpic 0,45,15,15,15,785,305
+        xpic 177,45,17,15,385,724,305
+        xpic 0,118,15,12,105,216,306
+        xpic 0,114,6,4,462,1237,306
+        xpic 177,118,17,12,449,168,306
+        xpic 186,114,8,4,258,1233,306
+        xpic 186,60,8,2,188,1298,306
+        xpic 186,62,8,31,284,707,303
+        xpic 186,93,8,21,94,738,303
+        xpic 0,60,6,2,6,1300,306
+        xpic 0,62,6,52,110,847,303
+        xpic 15,45,72,12,216,120,306
+        xpic 87,45,22,12,177,1587,304
+        xpic 109,45,15,12,300,228,306
+        xpic 124,45,46,12,214,1587,304
+        xpic 170,45,7,12,466,120,306
+        xpic 15,118,11,12,468,60,306
+        xpic 26,118,151,12,0,1517,305
+        xpic 286,45,17,15,204,755,305
+        xpic 465,45,15,15,210,800,305
+        xpic 286,118,17,12,340,192,306
+        xpic 286,114,8,4,144,1237,306
+        xpic 465,118,15,12,15,252,306
+        xpic 474,114,6,4,252,1241,306
+        xpic 474,60,6,1,156,1317,306
+        xpic 474,61,6,53,116,846,303
+        xpic 286,60,8,1,454,1315,306
+        xpic 286,61,8,32,292,706,303
+        xpic 286,93,8,21,102,738,303
+        xpic 303,45,82,12,0,24,306
+        xpic 385,45,21,12,327,1529,305
+        xpic 406,45,15,12,210,264,306
+        xpic 421,45,37,12,363,1529,305
+        xpic 458,45,7,12,388,276,306
+        xpic 303,118,119,12,361,1541,305
+        xpic 422,118,32,12,442,72,306
+        xpic 454,118,11,12,0,1541,305
+      }
+      if(fxt1==18)
+      {
+        xpic 0,45,15,15,30,785,305
+        xpic 177,45,17,15,402,724,305
+        xpic 0,118,15,12,120,216,306
+        xpic 0,114,6,4,468,1237,306
+        xpic 177,118,17,12,72,180,306
+        xpic 186,114,8,4,266,1233,306
+        xpic 186,60,8,2,196,1298,306
+        xpic 186,62,8,42,284,696,303
+        xpic 186,104,8,10,94,738,303
+        xpic 0,60,6,2,12,1300,306
+        xpic 0,62,6,52,110,858,303
+        xpic 15,45,72,12,288,120,306
+        xpic 87,45,22,12,166,1587,304
+        xpic 109,45,15,12,315,228,306
+        xpic 124,45,46,12,203,1587,304
+        xpic 170,45,7,12,473,120,306
+        xpic 15,118,162,12,0,1517,305
+        xpic 286,45,17,15,221,755,305
+        xpic 465,45,15,15,225,800,305
+        xpic 286,118,17,12,357,192,306
+        xpic 286,114,8,4,152,1237,306
+        xpic 465,118,15,12,30,252,306
+        xpic 474,114,6,4,258,1241,306
+        xpic 474,60,6,1,162,1317,306
+        xpic 474,61,6,53,116,857,303
+        xpic 286,60,8,1,462,1315,306
+        xpic 286,61,8,43,292,695,303
+        xpic 286,104,8,10,102,738,303
+        xpic 303,45,82,12,82,24,306
+        xpic 385,45,21,12,338,1529,305
+        xpic 406,45,15,12,225,264,306
+        xpic 421,45,37,12,374,1529,305
+        xpic 458,45,7,12,395,276,306
+        xpic 303,118,130,12,350,1541,305
+        xpic 433,118,32,12,442,72,306
+      }
+      if(fxt1==19)
+      {
+        xpic 0,45,15,15,45,785,305
+        xpic 177,45,17,15,419,724,305
+        xpic 0,118,15,12,135,216,306
+        xpic 0,114,6,4,474,1237,306
+        xpic 177,118,17,12,89,180,306
+        xpic 186,114,8,4,274,1233,306
+        xpic 186,60,8,2,204,1298,306
+        xpic 186,62,8,52,284,684,303
+        xpic 0,60,6,2,18,1300,306
+        xpic 0,62,6,52,110,870,303
+        xpic 15,45,72,12,360,120,306
+        xpic 87,45,22,12,154,1587,304
+        xpic 109,45,15,12,330,228,306
+        xpic 124,45,46,12,191,1587,304
+        xpic 170,45,7,12,466,132,306
+        xpic 15,118,162,12,12,1517,305
+        xpic 286,45,17,15,238,755,305
+        xpic 465,45,15,15,240,800,305
+        xpic 286,118,17,12,374,192,306
+        xpic 286,114,8,4,160,1237,306
+        xpic 465,118,15,12,45,252,306
+        xpic 474,114,6,4,264,1241,306
+        xpic 474,60,6,1,168,1317,306
+        xpic 474,61,6,53,116,869,303
+        xpic 286,60,8,1,470,1315,306
+        xpic 286,61,8,53,292,683,303
+        xpic 303,45,82,12,164,24,306
+        xpic 385,45,21,12,350,1529,305
+        xpic 406,45,15,12,240,264,306
+        xpic 421,45,37,12,386,1529,305
+        xpic 458,45,7,12,402,276,306
+        xpic 303,118,142,12,338,1541,305
+        xpic 445,118,20,12,442,72,306
+      }
+    }
+  }
+  if(fxt1>=20)
+  {
+    if(fxt1<30)
+    {
+      if(fxt1==20)
+      {
+        xpic 0,45,15,15,60,785,305
+        xpic 177,45,17,15,436,724,305
+        xpic 0,118,15,12,150,216,306
+        xpic 0,114,6,4,0,1241,306
+        xpic 177,118,17,12,106,180,306
+        xpic 186,114,8,4,282,1233,306
+        xpic 186,60,8,2,212,1298,306
+        xpic 186,62,8,52,284,672,303
+        xpic 0,60,6,2,24,1300,306
+        xpic 0,62,6,48,110,882,303
+        xpic 0,110,6,4,300,418,303
+        xpic 15,45,72,12,0,132,306
+        xpic 87,45,22,12,142,1587,304
+        xpic 109,45,15,12,345,228,306
+        xpic 124,45,46,12,179,1587,304
+        xpic 170,45,7,12,473,132,306
+        xpic 15,118,162,12,24,1517,305
+        xpic 286,45,17,15,255,755,305
+        xpic 465,45,15,15,255,800,305
+        xpic 286,118,17,12,391,192,306
+        xpic 286,114,8,4,168,1237,306
+        xpic 465,118,15,12,60,252,306
+        xpic 474,114,6,4,270,1241,306
+        xpic 474,60,6,1,174,1317,306
+        xpic 474,61,6,49,116,881,303
+        xpic 474,110,6,4,306,418,303
+        xpic 286,60,8,1,71,1316,306
+        xpic 286,61,8,53,292,671,303
+        xpic 303,45,82,12,246,24,306
+        xpic 385,45,21,12,362,1529,305
+        xpic 406,45,15,12,255,264,306
+        xpic 421,45,37,12,398,1529,305
+        xpic 458,45,7,12,409,276,306
+        xpic 303,118,154,12,326,1541,305
+        xpic 457,118,8,12,442,72,306
+      }
+      if(fxt1==21)
+      {
+        xpic 0,45,15,15,75,785,305
+        xpic 177,45,17,15,453,724,305
+        xpic 0,118,15,12,165,216,306
+        xpic 0,114,6,4,6,1241,306
+        xpic 177,118,17,12,123,180,306
+        xpic 186,114,8,4,290,1233,306
+        xpic 186,60,8,2,220,1298,306
+        xpic 186,62,8,52,284,661,303
+        xpic 0,60,6,2,30,1300,306
+        xpic 0,62,6,37,110,893,303
+        xpic 0,99,6,15,300,418,303
+        xpic 15,45,72,12,72,132,306
+        xpic 87,45,22,12,131,1587,304
+        xpic 109,45,15,12,360,228,306
+        xpic 124,45,46,12,168,1587,304
+        xpic 170,45,7,12,466,144,306
+        xpic 15,118,162,12,35,1517,305
+        xpic 286,45,17,15,272,755,305
+        xpic 465,45,15,15,270,800,305
+        xpic 286,118,17,12,408,192,306
+        xpic 286,114,8,4,176,1237,306
+        xpic 465,118,15,12,75,252,306
+        xpic 474,114,6,4,276,1241,306
+        xpic 474,60,6,1,180,1317,306
+        xpic 474,61,6,38,116,892,303
+        xpic 474,99,6,15,306,418,303
+        xpic 286,60,8,1,79,1316,306
+        xpic 286,61,8,53,292,660,303
+        xpic 303,45,82,12,328,24,306
+        xpic 385,45,21,12,373,1529,305
+        xpic 406,45,15,12,270,264,306
+        xpic 421,45,37,12,409,1529,305
+        xpic 458,45,7,12,416,276,306
+        xpic 303,118,162,12,315,1541,305
+      }
+      if(fxt1==22)
+      {
+        xpic 0,45,15,15,90,785,305
+        xpic 177,45,17,15,0,740,305
+        xpic 0,118,15,12,180,216,306
+        xpic 0,114,6,4,12,1241,306
+        xpic 177,118,17,12,140,180,306
+        xpic 186,114,8,4,298,1233,306
+        xpic 186,60,8,2,228,1298,306
+        xpic 186,62,8,52,284,649,303
+        xpic 0,60,6,2,36,1300,306
+        xpic 0,62,6,25,110,905,303
+        xpic 0,87,6,27,300,418,303
+        xpic 15,45,72,12,144,132,306
+        xpic 87,45,22,12,119,1587,304
+        xpic 109,45,15,12,375,228,306
+        xpic 124,45,46,12,156,1587,304
+        xpic 170,45,7,12,473,144,306
+        xpic 15,118,162,12,47,1517,305
+        xpic 286,45,17,15,289,755,305
+        xpic 465,45,15,15,285,800,305
+        xpic 286,118,17,12,425,192,306
+        xpic 286,114,8,4,184,1237,306
+        xpic 465,118,15,12,90,252,306
+        xpic 474,114,6,4,282,1241,306
+        xpic 474,60,6,1,186,1317,306
+        xpic 474,61,6,26,116,904,303
+        xpic 474,87,6,27,306,418,303
+        xpic 286,60,8,1,87,1316,306
+        xpic 286,61,8,53,292,648,303
+        xpic 303,45,82,12,0,36,306
+        xpic 385,45,21,12,385,1529,305
+        xpic 406,45,15,12,285,264,306
+        xpic 421,45,37,12,421,1529,305
+        xpic 458,45,7,12,423,276,306
+        xpic 303,118,162,12,303,1541,305
+      }
+      if(fxt1==23)
+      {
+        xpic 0,45,15,15,105,785,305
+        xpic 177,45,17,15,17,740,305
+        xpic 0,118,15,12,195,216,306
+        xpic 0,114,6,4,18,1241,306
+        xpic 177,118,17,12,157,180,306
+        xpic 186,114,8,4,306,1233,306
+        xpic 186,60,8,2,236,1298,306
+        xpic 186,62,8,52,284,637,303
+        xpic 0,60,6,2,42,1300,306
+        xpic 0,62,6,13,110,917,303
+        xpic 0,75,6,39,300,418,303
+        xpic 15,45,72,12,216,132,306
+        xpic 87,45,22,12,107,1587,304
+        xpic 109,45,15,12,390,228,306
+        xpic 124,45,46,12,144,1587,304
+        xpic 170,45,7,12,466,156,306
+        xpic 15,118,162,12,59,1517,305
+        xpic 286,45,17,15,306,755,305
+        xpic 465,45,15,15,300,800,305
+        xpic 286,118,17,12,442,192,306
+        xpic 286,114,8,4,192,1237,306
+        xpic 465,118,15,12,105,252,306
+        xpic 474,114,6,4,288,1241,306
+        xpic 474,60,6,1,192,1317,306
+        xpic 474,61,6,14,116,916,303
+        xpic 474,75,6,39,306,418,303
+        xpic 286,60,8,1,95,1316,306
+        xpic 286,61,8,53,292,636,303
+        xpic 303,45,82,12,82,36,306
+        xpic 385,45,21,12,397,1529,305
+        xpic 406,45,15,12,300,264,306
+        xpic 421,45,37,12,433,1529,305
+        xpic 458,45,7,12,430,276,306
+        xpic 303,118,162,12,291,1541,305
+      }
+      if(fxt1==24)
+      {
+        xpic 0,45,15,15,120,785,305
+        xpic 177,45,17,15,34,740,305
+        xpic 0,118,15,12,210,216,306
+        xpic 0,114,6,4,24,1241,306
+        xpic 177,118,17,12,174,180,306
+        xpic 186,114,8,4,314,1233,306
+        xpic 186,60,8,2,244,1298,306
+        xpic 186,62,8,52,284,626,303
+        xpic 0,60,6,2,48,1300,306
+        xpic 0,62,6,2,110,928,303
+        xpic 0,64,6,50,300,418,303
+        xpic 15,45,72,12,288,132,306
+        xpic 87,45,22,12,96,1587,304
+        xpic 109,45,15,12,405,228,306
+        xpic 124,45,46,12,133,1587,304
+        xpic 170,45,7,12,473,156,306
+        xpic 15,118,162,12,70,1517,305
+        xpic 286,45,17,15,323,755,305
+        xpic 465,45,15,15,315,800,305
+        xpic 286,118,17,12,459,192,306
+        xpic 286,114,8,4,200,1237,306
+        xpic 465,118,15,12,120,252,306
+        xpic 474,114,6,4,294,1241,306
+        xpic 474,60,6,1,198,1317,306
+        xpic 474,61,6,3,116,927,303
+        xpic 474,64,6,50,306,418,303
+        xpic 286,60,8,1,103,1316,306
+        xpic 286,61,8,53,292,625,303
+        xpic 303,45,82,12,164,36,306
+        xpic 385,45,21,12,408,1529,305
+        xpic 406,45,15,12,315,264,306
+        xpic 421,45,36,12,444,1529,305
+        xpic 457,45,1,12,410,72,306
+        xpic 458,45,7,12,437,276,306
+        xpic 303,118,162,12,280,1541,305
+      }
+      if(fxt1==25)
+      {
+        xpic 0,45,15,15,135,785,305
+        xpic 177,45,17,15,51,740,305
+        xpic 0,118,15,12,225,216,306
+        xpic 0,114,6,4,30,1241,306
+        xpic 177,118,17,12,191,180,306
+        xpic 186,114,8,4,322,1233,306
+        xpic 186,60,8,2,252,1298,306
+        xpic 186,62,8,52,284,614,303
+        xpic 0,60,6,2,54,1300,306
+        xpic 0,62,6,52,300,428,303
+        xpic 15,45,72,12,360,132,306
+        xpic 87,45,22,12,84,1587,304
+        xpic 109,45,15,12,420,228,306
+        xpic 124,45,46,12,121,1587,304
+        xpic 170,45,7,12,466,168,306
+        xpic 15,118,162,12,82,1517,305
+        xpic 286,45,17,15,340,755,305
+        xpic 465,45,15,15,330,800,305
+        xpic 286,118,17,12,0,204,306
+        xpic 286,114,8,4,208,1237,306
+        xpic 465,118,15,12,135,252,306
+        xpic 474,114,6,4,300,1241,306
+        xpic 474,60,6,1,204,1317,306
+        xpic 474,61,6,53,306,427,303
+        xpic 286,60,8,1,111,1316,306
+        xpic 286,61,8,53,292,613,303
+        xpic 303,45,82,12,246,36,306
+        xpic 385,45,21,12,420,1529,305
+        xpic 406,45,15,12,330,264,306
+        xpic 421,45,24,12,456,1529,305
+        xpic 445,45,13,12,410,72,306
+        xpic 458,45,7,12,444,276,306
+        xpic 303,118,162,12,268,1541,305
+      }
+      if(fxt1==26)
+      {
+        xpic 0,45,15,15,150,785,305
+        xpic 177,45,17,15,68,740,305
+        xpic 0,118,15,12,240,216,306
+        xpic 0,114,6,4,36,1241,306
+        xpic 177,118,17,12,208,180,306
+        xpic 186,114,8,4,330,1233,306
+        xpic 186,60,8,2,260,1298,306
+        xpic 186,62,8,52,284,602,303
+        xpic 0,60,6,2,60,1300,306
+        xpic 0,62,6,52,300,440,303
+        xpic 15,45,72,12,0,144,306
+        xpic 87,45,22,12,72,1587,304
+        xpic 109,45,15,12,435,228,306
+        xpic 124,45,46,12,109,1587,304
+        xpic 170,45,7,12,473,168,306
+        xpic 15,118,162,12,94,1517,305
+        xpic 286,45,17,15,357,755,305
+        xpic 465,45,15,15,345,800,305
+        xpic 286,118,17,12,17,204,306
+        xpic 286,114,8,4,216,1237,306
+        xpic 465,118,15,12,150,252,306
+        xpic 474,114,6,4,306,1241,306
+        xpic 474,60,6,1,210,1317,306
+        xpic 474,61,6,53,306,439,303
+        xpic 286,60,8,1,119,1316,306
+        xpic 286,61,8,53,292,601,303
+        xpic 303,45,82,12,328,36,306
+        xpic 385,45,21,12,432,1529,305
+        xpic 406,45,15,12,345,264,306
+        xpic 421,45,12,12,468,1529,305
+        xpic 433,45,25,12,410,72,306
+        xpic 458,45,7,12,451,276,306
+        xpic 303,118,162,12,256,1541,305
+      }
+      if(fxt1==27)
+      {
+        xpic 0,45,15,15,165,785,305
+        xpic 177,45,17,15,85,740,305
+        xpic 0,118,15,12,255,216,306
+        xpic 0,114,6,4,42,1241,306
+        xpic 177,118,17,12,225,180,306
+        xpic 186,114,8,4,338,1233,306
+        xpic 186,60,8,2,268,1298,306
+        xpic 186,62,8,52,284,591,303
+        xpic 0,60,6,2,66,1300,306
+        xpic 0,62,6,52,300,451,303
+        xpic 15,45,72,12,72,144,306
+        xpic 87,45,22,12,61,1587,304
+        xpic 109,45,15,12,450,228,306
+        xpic 124,45,46,12,98,1587,304
+        xpic 170,45,7,12,473,204,306
+        xpic 15,118,162,12,105,1517,305
+        xpic 286,45,17,15,374,755,305
+        xpic 465,45,15,15,360,800,305
+        xpic 286,118,17,12,34,204,306
+        xpic 286,114,8,4,224,1237,306
+        xpic 465,118,15,12,165,252,306
+        xpic 474,114,6,4,312,1241,306
+        xpic 474,60,6,1,216,1317,306
+        xpic 474,61,6,53,306,450,303
+        xpic 286,60,8,1,127,1316,306
+        xpic 286,61,8,53,292,590,303
+        xpic 303,45,82,12,0,48,306
+        xpic 385,45,21,12,443,1529,305
+        xpic 406,45,15,12,360,264,306
+        xpic 421,45,1,12,479,1529,305
+        xpic 422,45,32,12,410,72,306
+        xpic 454,45,4,12,0,1529,305
+        xpic 458,45,7,12,458,276,306
+        xpic 303,118,162,12,245,1541,305
+      }
+      if(fxt1==28)
+      {
+        xpic 0,45,15,15,180,785,305
+        xpic 177,45,17,15,102,740,305
+        xpic 0,118,15,12,270,216,306
+        xpic 0,114,6,4,48,1241,306
+        xpic 177,118,17,12,242,180,306
+        xpic 186,114,8,4,346,1233,306
+        xpic 186,60,8,2,276,1298,306
+        xpic 186,62,8,52,284,579,303
+        xpic 0,60,6,2,72,1300,306
+        xpic 0,62,6,52,300,463,303
+        xpic 15,45,72,12,144,144,306
+        xpic 87,45,22,12,49,1587,304
+        xpic 109,45,15,12,465,228,306
+        xpic 124,45,46,12,86,1587,304
+        xpic 170,45,7,12,150,276,306
+        xpic 15,118,162,12,117,1517,305
+        xpic 286,45,17,15,391,755,305
+        xpic 465,45,15,15,375,800,305
+        xpic 286,118,17,12,51,204,306
+        xpic 286,114,8,4,232,1237,306
+        xpic 465,118,15,12,180,252,306
+        xpic 474,114,6,4,318,1241,306
+        xpic 474,60,6,1,222,1317,306
+        xpic 474,61,6,53,306,462,303
+        xpic 286,60,8,1,135,1316,306
+        xpic 286,61,8,53,292,578,303
+        xpic 303,45,82,12,82,48,306
+        xpic 385,45,21,12,455,1529,305
+        xpic 406,45,15,12,375,264,306
+        xpic 421,45,21,12,421,72,306
+        xpic 442,45,16,12,0,1529,305
+        xpic 458,45,7,12,465,276,306
+        xpic 303,118,162,12,233,1541,305
+      }
+      if(fxt1==29)
+      {
+        xpic 0,45,15,15,195,785,305
+        xpic 177,45,17,15,119,740,305
+        xpic 0,118,15,12,285,216,306
+        xpic 0,114,6,4,54,1241,306
+        xpic 177,118,17,12,259,180,306
+        xpic 186,114,8,4,354,1233,306
+        xpic 186,60,8,2,284,1298,306
+        xpic 186,62,8,52,284,568,303
+        xpic 0,60,6,2,78,1300,306
+        xpic 0,62,6,52,300,474,303
+        xpic 15,45,72,12,216,144,306
+        xpic 87,45,22,12,38,1587,304
+        xpic 109,45,15,12,0,240,306
+        xpic 124,45,46,12,75,1587,304
+        xpic 170,45,7,12,157,276,306
+        xpic 15,118,162,12,128,1517,305
+        xpic 286,45,17,15,408,755,305
+        xpic 465,45,15,15,390,800,305
+        xpic 286,118,17,12,68,204,306
+        xpic 286,114,8,4,240,1237,306
+        xpic 465,118,15,12,195,252,306
+        xpic 474,114,6,4,324,1241,306
+        xpic 474,60,6,1,228,1317,306
+        xpic 474,61,6,53,306,473,303
+        xpic 286,60,8,1,143,1316,306
+        xpic 286,61,8,53,292,567,303
+        xpic 303,45,82,12,164,48,306
+        xpic 385,45,14,12,466,1529,305
+        xpic 399,45,7,12,410,72,306
+        xpic 406,45,15,12,390,264,306
+        xpic 421,45,10,12,432,72,306
+        xpic 431,45,27,12,0,1529,305
+        xpic 458,45,7,12,472,276,306
+        xpic 303,118,162,12,222,1541,305
+      }
+    }
+  }
+  if(fxt1>=30)
+  {
+    if(fxt1<40)
+    {
+      if(fxt1==30)
+      {
+        xpic 0,45,15,15,210,785,305
+        xpic 177,45,17,15,136,740,305
+        xpic 0,118,15,12,300,216,306
+        xpic 0,114,6,4,60,1241,306
+        xpic 177,118,17,12,276,180,306
+        xpic 186,114,8,4,362,1233,306
+        xpic 186,60,8,2,292,1298,306
+        xpic 186,62,8,52,284,556,303
+        xpic 0,60,6,2,84,1300,306
+        xpic 0,62,6,52,300,486,303
+        xpic 15,45,72,12,288,144,306
+        xpic 87,45,22,12,26,1587,304
+        xpic 109,45,15,12,15,240,306
+        xpic 124,45,46,12,63,1587,304
+        xpic 170,45,7,12,164,276,306
+        xpic 15,118,162,12,140,1517,305
+        xpic 286,45,17,15,425,755,305
+        xpic 465,45,15,15,405,800,305
+        xpic 286,118,17,12,85,204,306
+        xpic 286,114,8,4,248,1237,306
+        xpic 465,118,15,12,210,252,306
+        xpic 474,114,6,4,330,1241,306
+        xpic 474,60,6,1,234,1317,306
+        xpic 474,61,6,53,306,485,303
+        xpic 286,60,8,1,151,1316,306
+        xpic 286,61,8,53,292,555,303
+        xpic 303,45,82,12,246,48,306
+        xpic 385,45,2,12,478,1529,305
+        xpic 387,45,19,12,410,72,306
+        xpic 406,45,15,12,405,264,306
+        xpic 421,45,37,12,2,1529,305
+        xpic 458,45,7,12,0,288,306
+        xpic 303,118,162,12,210,1541,305
+      }
+      if(fxt1==31)
+      {
+        xpic 0,45,15,15,225,785,305
+        xpic 177,45,17,15,153,740,305
+        xpic 0,118,15,12,315,216,306
+        xpic 0,114,6,4,66,1241,306
+        xpic 177,118,17,12,293,180,306
+        xpic 186,114,8,4,370,1233,306
+        xpic 186,60,8,2,300,1298,306
+        xpic 186,62,8,52,284,544,303
+        xpic 0,60,6,2,90,1300,306
+        xpic 0,62,6,52,300,498,303
+        xpic 15,45,72,12,360,144,306
+        xpic 87,45,22,12,14,1587,304
+        xpic 109,45,15,12,30,240,306
+        xpic 124,45,46,12,51,1587,304
+        xpic 170,45,7,12,171,276,306
+        xpic 15,118,162,12,152,1517,305
+        xpic 286,45,17,15,442,755,305
+        xpic 465,45,15,15,420,800,305
+        xpic 286,118,17,12,102,204,306
+        xpic 286,114,8,4,256,1237,306
+        xpic 465,118,15,12,225,252,306
+        xpic 474,114,6,4,336,1241,306
+        xpic 474,60,6,1,240,1317,306
+        xpic 474,61,6,53,306,497,303
+        xpic 286,60,8,1,159,1316,306
+        xpic 286,61,8,53,292,543,303
+        xpic 303,45,82,12,328,48,306
+        xpic 385,45,21,12,420,72,306
+        xpic 406,45,15,12,420,264,306
+        xpic 421,45,37,12,14,1529,305
+        xpic 458,45,7,12,7,288,306
+        xpic 303,118,162,12,198,1541,305
+      }
+      if(fxt1==32)
+      {
+        xpic 0,45,15,15,240,785,305
+        xpic 177,45,17,15,170,740,305
+        xpic 0,118,15,12,330,216,306
+        xpic 0,114,6,4,72,1241,306
+        xpic 177,118,17,12,310,180,306
+        xpic 186,114,8,4,378,1233,306
+        xpic 186,60,8,2,308,1298,306
+        xpic 186,62,8,52,284,533,303
+        xpic 0,60,6,2,96,1300,306
+        xpic 0,62,6,52,300,509,303
+        xpic 15,45,72,12,0,156,306
+        xpic 87,45,22,12,3,1587,304
+        xpic 109,45,15,12,45,240,306
+        xpic 124,45,46,12,40,1587,304
+        xpic 170,45,7,12,178,276,306
+        xpic 15,118,162,12,163,1517,305
+        xpic 286,45,17,15,459,755,305
+        xpic 465,45,15,15,435,800,305
+        xpic 286,118,17,12,119,204,306
+        xpic 286,114,8,4,264,1237,306
+        xpic 465,118,15,12,240,252,306
+        xpic 474,114,6,4,342,1241,306
+        xpic 474,60,6,1,246,1317,306
+        xpic 474,61,6,53,306,508,303
+        xpic 286,60,8,1,167,1316,306
+        xpic 286,61,8,53,292,532,303
+        xpic 303,45,82,12,0,60,306
+        xpic 385,45,11,12,431,72,306
+        xpic 396,45,10,12,0,1529,305
+        xpic 406,45,15,12,435,264,306
+        xpic 421,45,37,12,25,1529,305
+        xpic 458,45,7,12,14,288,306
+        xpic 303,118,162,12,187,1541,305
+      }
+      if(fxt1==33)
+      {
+        xpic 0,45,15,15,255,785,305
+        xpic 177,45,17,15,187,740,305
+        xpic 0,118,15,12,345,216,306
+        xpic 0,114,6,4,78,1241,306
+        xpic 177,118,17,12,327,180,306
+        xpic 186,114,8,4,386,1233,306
+        xpic 186,60,8,2,316,1298,306
+        xpic 186,62,8,52,284,521,303
+        xpic 0,60,6,2,102,1300,306
+        xpic 0,62,6,52,300,521,303
+        xpic 15,45,72,12,72,156,306
+        xpic 87,45,9,12,469,1475,305
+        xpic 96,45,13,12,0,1587,304
+        xpic 109,45,15,12,60,240,306
+        xpic 124,45,46,12,28,1587,304
+        xpic 170,45,7,12,185,276,306
+        xpic 15,118,162,12,175,1517,305
+        xpic 286,45,17,15,0,770,305
+        xpic 465,45,15,15,450,800,305
+        xpic 286,118,17,12,136,204,306
+        xpic 286,114,8,4,272,1237,306
+        xpic 465,118,15,12,255,252,306
+        xpic 474,114,6,4,348,1241,306
+        xpic 474,60,6,1,252,1317,306
+        xpic 474,61,6,53,306,520,303
+        xpic 286,60,8,1,175,1316,306
+        xpic 286,61,8,53,292,520,303
+        xpic 303,45,82,12,82,60,306
+        xpic 385,45,21,12,1,1529,305
+        xpic 406,45,15,12,450,264,306
+        xpic 421,45,37,12,37,1529,305
+        xpic 458,45,7,12,21,288,306
+        xpic 303,118,162,12,175,1541,305
+      }
+      if(fxt1==34)
+      {
+        xpic 0,45,15,15,270,785,305
+        xpic 177,45,17,15,204,740,305
+        xpic 0,118,15,12,360,216,306
+        xpic 0,114,6,4,84,1241,306
+        xpic 177,118,17,12,344,180,306
+        xpic 186,114,8,4,394,1233,306
+        xpic 186,60,8,2,324,1298,306
+        xpic 186,62,8,52,284,509,303
+        xpic 0,60,6,2,108,1300,306
+        xpic 0,62,6,52,300,533,303
+        xpic 15,45,72,12,144,156,306
+        xpic 87,45,21,12,457,1475,305
+        xpic 108,45,1,12,0,1587,304
+        xpic 109,45,15,12,75,240,306
+        xpic 124,45,46,12,16,1587,304
+        xpic 170,45,7,12,192,276,306
+        xpic 15,118,162,12,187,1517,305
+        xpic 286,45,17,15,17,770,305
+        xpic 465,45,15,15,465,800,305
+        xpic 286,118,17,12,153,204,306
+        xpic 286,114,8,4,280,1237,306
+        xpic 465,118,15,12,270,252,306
+        xpic 474,114,6,4,354,1241,306
+        xpic 474,60,6,1,258,1317,306
+        xpic 474,61,6,53,306,532,303
+        xpic 286,60,8,1,183,1316,306
+        xpic 286,61,8,53,292,508,303
+        xpic 303,45,82,12,164,60,306
+        xpic 385,45,21,12,13,1529,305
+        xpic 406,45,15,12,465,264,306
+        xpic 421,45,37,12,49,1529,305
+        xpic 458,45,7,12,28,288,306
+        xpic 303,118,162,12,163,1541,305
+      }
+      if(fxt1==35)
+      {
+        xpic 0,45,15,15,285,785,305
+        xpic 177,45,17,15,221,740,305
+        xpic 0,118,15,12,375,216,306
+        xpic 0,114,6,4,90,1241,306
+        xpic 177,118,17,12,361,180,306
+        xpic 186,114,8,4,402,1233,306
+        xpic 186,60,8,2,332,1298,306
+        xpic 186,62,8,52,284,498,303
+        xpic 0,60,6,2,114,1300,306
+        xpic 0,62,6,52,300,544,303
+        xpic 15,45,72,12,216,156,306
+        xpic 87,45,22,12,446,1475,305
+        xpic 109,45,15,12,90,240,306
+        xpic 124,45,46,12,5,1587,304
+        xpic 170,45,7,12,199,276,306
+        xpic 15,118,162,12,198,1517,305
+        xpic 286,45,17,15,34,770,305
+        xpic 465,45,15,15,0,815,305
+        xpic 286,118,17,12,170,204,306
+        xpic 286,114,8,4,288,1237,306
+        xpic 465,118,15,12,285,252,306
+        xpic 474,114,6,4,360,1241,306
+        xpic 474,60,6,1,264,1317,306
+        xpic 474,61,6,53,306,543,303
+        xpic 286,60,8,1,191,1316,306
+        xpic 286,61,8,53,292,497,303
+        xpic 303,45,82,12,246,60,306
+        xpic 385,45,21,12,24,1529,305
+        xpic 406,45,15,12,0,276,306
+        xpic 421,45,37,12,60,1529,305
+        xpic 458,45,7,12,35,288,306
+        xpic 303,118,162,12,152,1541,305
+      }
+      if(fxt1==36)
+      {
+        xpic 0,45,15,15,300,785,305
+        xpic 177,45,17,15,238,740,305
+        xpic 0,118,15,12,390,216,306
+        xpic 0,114,6,4,96,1241,306
+        xpic 177,118,17,12,378,180,306
+        xpic 186,114,8,4,410,1233,306
+        xpic 186,60,8,2,340,1298,306
+        xpic 186,62,8,52,284,486,303
+        xpic 0,60,6,2,120,1300,306
+        xpic 0,62,6,52,300,556,303
+        xpic 15,45,72,12,288,156,306
+        xpic 87,45,12,12,468,1587,304
+        xpic 99,45,10,12,446,1475,305
+        xpic 109,45,15,12,105,240,306
+        xpic 124,45,7,12,471,1475,305
+        xpic 131,45,39,12,0,1587,304
+        xpic 170,45,7,12,206,276,306
+        xpic 15,118,162,12,210,1517,305
+        xpic 286,45,17,15,51,770,305
+        xpic 465,45,15,15,15,815,305
+        xpic 286,118,17,12,187,204,306
+        xpic 286,114,8,4,296,1237,306
+        xpic 465,118,15,12,300,252,306
+        xpic 474,114,6,4,366,1241,306
+        xpic 474,60,6,1,270,1317,306
+        xpic 474,61,6,53,306,555,303
+        xpic 286,60,8,1,199,1316,306
+        xpic 286,61,8,53,292,485,303
+        xpic 303,45,82,12,328,60,306
+        xpic 385,45,21,12,36,1529,305
+        xpic 406,45,15,12,15,276,306
+        xpic 421,45,37,12,72,1529,305
+        xpic 458,45,7,12,42,288,306
+        xpic 303,118,162,12,140,1541,305
+      }
+      if(fxt1==37)
+      {
+        xpic 0,45,15,15,315,785,305
+        xpic 177,45,17,15,255,740,305
+        xpic 0,118,15,12,405,216,306
+        xpic 0,114,6,4,102,1241,306
+        xpic 177,118,17,12,395,180,306
+        xpic 186,114,8,4,418,1233,306
+        xpic 186,60,8,2,348,1298,306
+        xpic 186,62,8,52,284,474,303
+        xpic 0,60,6,2,126,1300,306
+        xpic 0,62,6,52,300,568,303
+        xpic 15,45,72,12,360,156,306
+        xpic 87,45,22,12,456,1587,304
+        xpic 109,45,15,12,120,240,306
+        xpic 124,45,19,12,459,1475,305
+        xpic 143,45,27,12,0,1587,304
+        xpic 170,45,7,12,213,276,306
+        xpic 15,118,162,12,222,1517,305
+        xpic 286,45,17,15,68,770,305
+        xpic 465,45,15,15,30,815,305
+        xpic 286,118,17,12,204,204,306
+        xpic 286,114,8,4,304,1237,306
+        xpic 465,118,15,12,315,252,306
+        xpic 474,114,6,4,372,1241,306
+        xpic 474,60,6,1,276,1317,306
+        xpic 474,61,6,53,306,567,303
+        xpic 286,60,8,1,207,1316,306
+        xpic 286,61,8,53,292,473,303
+        xpic 303,45,82,12,0,72,306
+        xpic 385,45,21,12,48,1529,305
+        xpic 406,45,15,12,30,276,306
+        xpic 421,45,37,12,84,1529,305
+        xpic 458,45,7,12,49,288,306
+        xpic 303,118,162,12,128,1541,305
+      }
+      if(fxt1==38)
+      {
+        xpic 0,45,15,15,330,785,305
+        xpic 177,45,17,15,272,740,305
+        xpic 0,118,15,12,420,216,306
+        xpic 0,114,6,4,108,1241,306
+        xpic 177,118,17,12,412,180,306
+        xpic 186,114,8,4,426,1233,306
+        xpic 186,60,8,2,356,1298,306
+        xpic 186,62,8,52,284,463,303
+        xpic 0,60,6,2,132,1300,306
+        xpic 0,62,6,52,300,579,303
+        xpic 15,45,72,12,0,168,306
+        xpic 87,45,22,12,445,1587,304
+        xpic 109,45,15,12,135,240,306
+        xpic 124,45,30,12,448,1475,305
+        xpic 154,45,16,12,0,1587,304
+        xpic 170,45,7,12,220,276,306
+        xpic 15,118,162,12,233,1517,305
+        xpic 286,45,17,15,85,770,305
+        xpic 465,45,15,15,45,815,305
+        xpic 286,118,17,12,221,204,306
+        xpic 286,114,8,4,312,1237,306
+        xpic 465,118,15,12,330,252,306
+        xpic 474,114,6,4,378,1241,306
+        xpic 474,60,6,1,282,1317,306
+        xpic 474,61,6,53,306,578,303
+        xpic 286,60,8,1,215,1316,306
+        xpic 286,61,8,53,292,462,303
+        xpic 303,45,82,12,82,72,306
+        xpic 385,45,21,12,59,1529,305
+        xpic 406,45,15,12,45,276,306
+        xpic 421,45,37,12,95,1529,305
+        xpic 458,45,7,12,56,288,306
+        xpic 303,118,162,12,117,1541,305
+      }
+      if(fxt1==39)
+      {
+        xpic 0,45,15,15,345,785,305
+        xpic 177,45,17,15,289,740,305
+        xpic 0,118,15,12,435,216,306
+        xpic 0,114,6,4,114,1241,306
+        xpic 177,118,17,12,429,180,306
+        xpic 186,114,8,4,434,1233,306
+        xpic 186,60,8,2,364,1298,306
+        xpic 186,62,8,52,284,451,303
+        xpic 0,60,6,2,138,1300,306
+        xpic 0,62,6,52,300,591,303
+        xpic 15,45,72,12,72,168,306
+        xpic 87,45,22,12,433,1587,304
+        xpic 109,45,15,12,150,240,306
+        xpic 124,45,10,12,470,1587,304
+        xpic 134,45,32,12,446,1475,305
+        xpic 166,45,4,12,0,1587,304
+        xpic 170,45,7,12,227,276,306
+        xpic 15,118,162,12,245,1517,305
+        xpic 286,45,17,15,102,770,305
+        xpic 465,45,15,15,60,815,305
+        xpic 286,118,17,12,238,204,306
+        xpic 286,114,8,4,320,1237,306
+        xpic 465,118,15,12,345,252,306
+        xpic 474,114,6,4,384,1241,306
+        xpic 474,60,6,1,288,1317,306
+        xpic 474,61,6,53,306,590,303
+        xpic 286,60,8,1,223,1316,306
+        xpic 286,61,8,53,292,450,303
+        xpic 303,45,82,12,164,72,306
+        xpic 385,45,21,12,71,1529,305
+        xpic 406,45,15,12,60,276,306
+        xpic 421,45,37,12,107,1529,305
+        xpic 458,45,7,12,63,288,306
+        xpic 303,118,162,12,105,1541,305
+      }
+    }
+  }
+  if(fxt1>=40)
+  {
+    if(fxt1<50)
+    {
+      if(fxt1==40)
+      {
+        xpic 0,45,15,15,360,785,305
+        xpic 177,45,17,15,306,740,305
+        xpic 0,118,15,12,450,216,306
+        xpic 0,114,6,4,120,1241,306
+        xpic 177,118,17,12,446,180,306
+        xpic 186,114,8,4,442,1233,306
+        xpic 186,60,8,2,372,1298,306
+        xpic 186,62,8,52,284,440,303
+        xpic 0,60,6,2,144,1300,306
+        xpic 0,62,6,52,300,602,303
+        xpic 15,45,72,12,144,168,306
+        xpic 87,45,22,12,422,1587,304
+        xpic 109,45,15,12,165,240,306
+        xpic 124,45,21,12,459,1587,304
+        xpic 145,45,25,12,446,1475,305
+        xpic 170,45,7,12,234,276,306
+        xpic 15,118,162,12,256,1517,305
+        xpic 286,45,17,15,119,770,305
+        xpic 465,45,15,15,75,815,305
+        xpic 286,118,17,12,255,204,306
+        xpic 286,114,8,4,328,1237,306
+        xpic 465,118,15,12,360,252,306
+        xpic 474,114,6,4,390,1241,306
+        xpic 474,60,6,1,294,1317,306
+        xpic 474,61,6,53,306,601,303
+        xpic 286,60,8,1,231,1316,306
+        xpic 286,61,8,53,292,439,303
+        xpic 303,45,82,12,246,72,306
+        xpic 385,45,21,12,82,1529,305
+        xpic 406,45,15,12,75,276,306
+        xpic 421,45,37,12,118,1529,305
+        xpic 458,45,7,12,70,288,306
+        xpic 303,118,162,12,94,1541,305
+      }
+      if(fxt1==41)
+      {
+        xpic 0,45,15,15,375,785,305
+        xpic 177,45,17,15,323,740,305
+        xpic 0,118,15,12,465,216,306
+        xpic 0,114,6,4,126,1241,306
+        xpic 177,118,17,12,463,180,306
+        xpic 186,114,8,4,450,1233,306
+        xpic 186,60,8,2,380,1298,306
+        xpic 186,62,8,52,284,428,303
+        xpic 0,60,6,2,150,1300,306
+        xpic 0,62,6,52,300,614,303
+        xpic 15,45,72,12,216,168,306
+        xpic 87,45,22,12,410,1587,304
+        xpic 109,45,15,12,180,240,306
+        xpic 124,45,33,12,447,1587,304
+        xpic 157,45,13,12,446,1475,305
+        xpic 170,45,7,12,241,276,306
+        xpic 15,118,162,12,268,1517,305
+        xpic 286,45,17,15,136,770,305
+        xpic 465,45,15,15,90,815,305
+        xpic 286,118,17,12,272,204,306
+        xpic 286,114,8,4,336,1237,306
+        xpic 465,118,15,12,375,252,306
+        xpic 474,114,6,4,396,1241,306
+        xpic 474,60,6,1,300,1317,306
+        xpic 474,61,6,53,306,613,303
+        xpic 286,60,8,1,239,1316,306
+        xpic 286,61,8,53,292,427,303
+        xpic 303,45,82,12,328,72,306
+        xpic 385,45,21,12,94,1529,305
+        xpic 406,45,15,12,90,276,306
+        xpic 421,45,37,12,130,1529,305
+        xpic 458,45,7,12,77,288,306
+        xpic 303,118,162,12,82,1541,305
+      }
+      if(fxt1==42)
+      {
+        xpic 0,45,15,15,390,785,305
+        xpic 177,45,17,15,340,740,305
+        xpic 0,118,15,12,0,228,306
+        xpic 0,114,6,4,132,1241,306
+        xpic 177,118,17,12,0,192,306
+        xpic 186,114,8,4,458,1233,306
+        xpic 186,60,8,2,388,1298,306
+        xpic 186,62,8,2,94,928,303
+        xpic 186,64,8,50,284,418,303
+        xpic 0,60,6,2,156,1300,306
+        xpic 0,62,6,52,300,626,303
+        xpic 15,45,72,12,288,168,306
+        xpic 87,45,22,12,398,1587,304
+        xpic 109,45,15,12,195,240,306
+        xpic 124,45,45,12,435,1587,304
+        xpic 169,45,1,12,446,1475,305
+        xpic 170,45,7,12,248,276,306
+        xpic 15,118,162,12,280,1517,305
+        xpic 286,45,17,15,153,770,305
+        xpic 465,45,15,15,105,815,305
+        xpic 286,118,17,12,289,204,306
+        xpic 286,114,8,4,344,1237,306
+        xpic 465,118,15,12,390,252,306
+        xpic 474,114,6,4,402,1241,306
+        xpic 474,60,6,1,306,1317,306
+        xpic 474,61,6,53,306,625,303
+        xpic 286,60,8,1,247,1316,306
+        xpic 286,61,8,3,102,927,303
+        xpic 286,64,8,50,292,418,303
+        xpic 303,45,82,12,0,84,306
+        xpic 385,45,21,12,106,1529,305
+        xpic 406,45,15,12,105,276,306
+        xpic 421,45,37,12,142,1529,305
+        xpic 458,45,7,12,84,288,306
+        xpic 303,118,162,12,70,1541,305
+      }
+      if(fxt1==43)
+      {
+        xpic 0,45,15,15,405,785,305
+        xpic 177,45,17,15,357,740,305
+        xpic 0,118,15,12,15,228,306
+        xpic 0,114,6,4,138,1241,306
+        xpic 177,118,17,12,17,192,306
+        xpic 186,114,8,4,466,1233,306
+        xpic 186,60,8,2,396,1298,306
+        xpic 186,62,8,13,94,917,303
+        xpic 186,75,8,39,284,418,303
+        xpic 0,60,6,2,162,1300,306
+        xpic 0,62,6,52,300,637,303
+        xpic 15,45,72,12,360,168,306
+        xpic 87,45,22,12,387,1587,304
+        xpic 109,45,15,12,210,240,306
+        xpic 124,45,46,12,424,1587,304
+        xpic 170,45,7,12,255,276,306
+        xpic 15,118,162,12,291,1517,305
+        xpic 286,45,17,15,170,770,305
+        xpic 465,45,15,15,120,815,305
+        xpic 286,118,17,12,306,204,306
+        xpic 286,114,8,4,352,1237,306
+        xpic 465,118,15,12,405,252,306
+        xpic 474,114,6,4,408,1241,306
+        xpic 474,60,6,1,312,1317,306
+        xpic 474,61,6,53,306,636,303
+        xpic 286,60,8,1,255,1316,306
+        xpic 286,61,8,14,102,916,303
+        xpic 286,75,8,39,292,418,303
+        xpic 303,45,82,12,82,84,306
+        xpic 385,45,21,12,117,1529,305
+        xpic 406,45,15,12,120,276,306
+        xpic 421,45,37,12,153,1529,305
+        xpic 458,45,7,12,91,288,306
+        xpic 303,118,162,12,59,1541,305
+      }
+    }
+  }
+  fxs2=0
+  if(lnkDStar.txt!="")
+  {
+    fxs2=1
+  }
+  if(lnkDMR.txt!="")
+  {
+    fxs2=1
+  }
+  if(lnkYSF.txt!="")
+  {
+    fxs2=1
+  }
+  if(lnkP25.txt!="")
+  {
+    fxs2=1
+  }
+  if(lnkNXDN.txt!="")
+  {
+    fxs2=1
+  }
+  if(lnkM17.txt!="")
+  {
+    fxs2=1
+  }
+  if(fxs2==1)
+  {
+    if(fxt1>=0)
+    {
+      if(fxt1<10)
+      {
+        if(fxt1==0)
+        {
+          xpic 0,0,11,7,468,900,306
+          xpic 0,7,5,4,475,1057,306
+          xpic 469,0,11,3,424,1245,306
+          xpic 477,3,3,8,477,646,304
+          xpic 0,36,11,9,431,495,306
+          xpic 0,34,5,2,475,1286,306
+          xpic 469,42,11,3,11,1273,306
+          xpic 477,34,3,8,261,577,306
+          xpic 477,11,3,23,363,582,303
+          xpic 0,11,5,20,348,428,303
+          xpic 0,31,5,3,330,1276,306
+          xpic 11,0,458,3,8,1249,306
+          xpic 11,3,53,4,53,1197,306
+          xpic 64,3,49,4,61,1173,306
+          xpic 113,3,31,4,434,1193,306
+          xpic 314,3,6,7,471,830,306
+          xpic 320,3,41,7,317,585,306
+          xpic 361,3,6,7,18,984,306
+          xpic 11,42,429,3,51,1255,306
+          xpic 440,42,29,3,0,1258,306
+          xpic 11,41,350,1,51,1599,304
+          xpic 361,41,6,1,263,1316,306
+          xpic 11,36,133,5,291,1093,306
+        }
+        if(fxt1==1)
+        {
+          xpic 0,0,11,7,468,928,306
+          xpic 0,7,5,4,475,1088,306
+          xpic 469,0,11,3,435,1245,306
+          xpic 477,3,3,8,477,725,304
+          xpic 0,36,11,9,442,495,306
+          xpic 0,34,5,2,432,1300,306
+          xpic 469,42,11,3,22,1273,306
+          xpic 477,34,3,8,264,577,306
+          xpic 477,11,3,23,363,558,303
+          xpic 0,11,5,20,348,452,303
+          xpic 0,31,5,3,335,1276,306
+          xpic 11,0,16,3,323,1245,306
+          xpic 27,0,442,3,0,1249,306
+          xpic 11,3,53,4,106,1197,306
+          xpic 64,3,49,4,37,1173,306
+          xpic 113,3,31,4,49,1217,306
+          xpic 314,3,6,7,471,837,306
+          xpic 320,3,41,7,293,585,306
+          xpic 361,3,6,7,24,984,306
+          xpic 11,42,405,3,75,1255,306
+          xpic 416,42,53,3,0,1258,306
+          xpic 11,41,350,1,75,1599,304
+          xpic 361,41,6,1,269,1316,306
+          xpic 11,36,133,5,0,1098,306
+        }
+        if(fxt1==2)
+        {
+          xpic 0,0,11,7,468,956,306
+          xpic 0,7,5,4,414,1241,306
+          xpic 469,0,11,3,446,1245,306
+          xpic 477,3,3,8,477,817,304
+          xpic 0,36,11,9,453,495,306
+          xpic 0,34,5,2,437,1300,306
+          xpic 469,42,11,3,33,1273,306
+          xpic 477,34,3,8,267,577,306
+          xpic 477,11,3,23,363,535,303
+          xpic 0,11,5,20,348,475,303
+          xpic 0,31,5,3,340,1276,306
+          xpic 11,0,39,3,300,1245,306
+          xpic 50,0,419,3,0,1249,306
+          xpic 11,3,53,4,159,1197,306
+          xpic 64,3,49,4,14,1173,306
+          xpic 113,3,31,4,80,1217,306
+          xpic 314,3,6,7,471,844,306
+          xpic 320,3,41,7,270,585,306
+          xpic 361,3,6,7,30,984,306
+          xpic 11,42,382,3,98,1255,306
+          xpic 393,42,76,3,0,1258,306
+          xpic 11,41,350,1,98,1599,304
+          xpic 361,41,6,1,275,1316,306
+          xpic 11,36,133,5,133,1098,306
+        }
+        if(fxt1==3)
+        {
+          xpic 0,0,11,7,351,963,306
+          xpic 0,7,5,4,419,1241,306
+          xpic 469,0,11,3,457,1245,306
+          xpic 477,3,3,8,477,1046,304
+          xpic 0,36,11,9,464,495,306
+          xpic 0,34,5,2,442,1300,306
+          xpic 469,42,11,3,44,1273,306
+          xpic 477,34,3,8,270,577,306
+          xpic 477,11,3,23,363,512,303
+          xpic 0,11,5,20,348,498,303
+          xpic 0,31,5,3,345,1276,306
+          xpic 11,0,62,3,277,1245,306
+          xpic 73,0,396,3,0,1249,306
+          xpic 11,3,53,4,212,1197,306
+          xpic 64,3,9,4,425,1193,306
+          xpic 73,3,40,4,0,1173,306
+          xpic 113,3,31,4,111,1217,306
+          xpic 314,3,6,7,471,851,306
+          xpic 320,3,41,7,247,585,306
+          xpic 361,3,6,7,36,984,306
+          xpic 11,42,359,3,121,1255,306
+          xpic 370,42,99,3,0,1258,306
+          xpic 11,41,350,1,121,1599,304
+          xpic 361,41,6,1,281,1316,306
+          xpic 11,36,133,5,266,1098,306
+        }
+        if(fxt1==4)
+        {
+          xpic 0,0,11,7,362,963,306
+          xpic 0,7,5,4,424,1241,306
+          xpic 469,0,11,3,468,1245,306
+          xpic 477,3,3,8,476,1208,304
+          xpic 0,36,11,9,0,504,306
+          xpic 0,34,5,2,447,1300,306
+          xpic 469,42,11,3,55,1273,306
+          xpic 477,34,3,8,273,577,306
+          xpic 477,11,3,23,363,488,303
+          xpic 0,11,5,20,348,522,303
+          xpic 0,31,5,3,350,1276,306
+          xpic 11,0,12,3,468,1252,306
+          xpic 23,0,74,3,265,1245,306
+          xpic 97,0,372,3,0,1249,306
+          xpic 11,3,53,4,265,1197,306
+          xpic 64,3,33,4,401,1193,306
+          xpic 97,3,16,4,0,1173,306
+          xpic 113,3,31,4,142,1217,306
+          xpic 314,3,6,7,471,858,306
+          xpic 320,3,41,7,223,585,306
+          xpic 361,3,6,7,42,984,306
+          xpic 11,42,335,3,145,1255,306
+          xpic 346,42,123,3,0,1258,306
+          xpic 11,41,335,1,145,1599,304
+          xpic 346,41,15,1,0,1304,306
+          xpic 361,41,6,1,287,1316,306
+          xpic 11,36,133,5,0,1103,306
+        }
+        if(fxt1==5)
+        {
+          xpic 0,0,11,7,373,963,306
+          xpic 0,7,5,4,429,1241,306
+          xpic 469,0,11,3,458,1267,306
+          xpic 477,3,3,8,476,1226,304
+          xpic 0,36,11,9,11,504,306
+          xpic 0,34,5,2,452,1300,306
+          xpic 469,42,11,3,66,1273,306
+          xpic 477,34,3,8,276,577,306
+          xpic 477,11,3,23,363,464,303
+          xpic 0,11,5,20,348,546,303
+          xpic 0,31,5,3,355,1276,306
+          xpic 11,0,36,3,444,1252,306
+          xpic 47,0,74,3,265,1245,306
+          xpic 121,0,348,3,0,1249,306
+          xpic 11,3,53,4,318,1197,306
+          xpic 64,3,49,4,377,1193,306
+          xpic 113,3,31,4,173,1217,306
+          xpic 314,3,6,7,471,865,306
+          xpic 320,3,41,7,199,585,306
+          xpic 361,3,6,7,48,984,306
+          xpic 11,42,311,3,169,1255,306
+          xpic 322,42,147,3,0,1258,306
+          xpic 11,41,311,1,169,1599,304
+          xpic 322,41,39,1,0,1304,306
+          xpic 361,41,6,1,293,1316,306
+          xpic 11,36,133,5,133,1103,306
+        }
+        if(fxt1==6)
+        {
+          xpic 0,0,11,7,384,963,306
+          xpic 0,7,5,4,434,1241,306
+          xpic 469,0,11,3,469,1267,306
+          xpic 477,3,3,8,476,1244,304
+          xpic 0,36,11,9,22,504,306
+          xpic 0,34,5,2,457,1300,306
+          xpic 469,42,11,3,77,1273,306
+          xpic 477,34,3,8,279,577,306
+          xpic 477,11,3,23,363,441,303
+          xpic 0,11,5,20,348,569,303
+          xpic 0,31,5,3,360,1276,306
+          xpic 11,0,59,3,421,1252,306
+          xpic 70,0,74,3,265,1245,306
+          xpic 144,0,325,3,0,1249,306
+          xpic 11,3,53,4,371,1197,306
+          xpic 64,3,6,4,474,1177,306
+          xpic 70,3,43,4,360,1193,306
+          xpic 113,3,31,4,204,1217,306
+          xpic 314,3,6,7,471,872,306
+          xpic 320,3,41,7,176,585,306
+          xpic 361,3,6,7,54,984,306
+          xpic 11,42,288,3,192,1255,306
+          xpic 299,42,170,3,0,1258,306
+          xpic 11,41,288,1,192,1599,304
+          xpic 299,41,62,1,0,1304,306
+          xpic 361,41,6,1,299,1316,306
+          xpic 11,36,133,5,266,1103,306
+        }
+        if(fxt1==7)
+        {
+          xpic 0,0,11,7,395,963,306
+          xpic 0,7,5,4,439,1241,306
+          xpic 469,0,11,3,68,1270,306
+          xpic 477,3,3,8,476,388,305
+          xpic 0,36,11,9,33,504,306
+          xpic 0,34,5,2,462,1300,306
+          xpic 469,42,11,3,88,1273,306
+          xpic 477,34,3,8,282,577,306
+          xpic 477,11,3,23,363,418,303
+          xpic 0,11,5,20,348,592,303
+          xpic 0,31,5,3,365,1276,306
+          xpic 11,0,82,3,398,1252,306
+          xpic 93,0,74,3,265,1245,306
+          xpic 167,0,302,3,0,1249,306
+          xpic 11,3,53,4,424,1197,306
+          xpic 64,3,29,4,451,1177,306
+          xpic 93,3,20,4,360,1193,306
+          xpic 113,3,31,4,235,1217,306
+          xpic 314,3,6,7,471,879,306
+          xpic 320,3,41,7,153,585,306
+          xpic 361,3,6,7,60,984,306
+          xpic 11,42,265,3,215,1255,306
+          xpic 276,42,193,3,0,1258,306
+          xpic 11,41,265,1,215,1599,304
+          xpic 276,41,85,1,0,1304,306
+          xpic 361,41,6,1,305,1316,306
+          xpic 11,36,133,5,0,1108,306
+        }
+        if(fxt1==8)
+        {
+          xpic 0,0,11,7,406,963,306
+          xpic 0,7,5,4,444,1241,306
+          xpic 469,0,11,3,79,1270,306
+          xpic 477,3,3,8,475,596,305
+          xpic 0,36,11,9,44,504,306
+          xpic 0,34,5,2,467,1300,306
+          xpic 469,42,11,3,99,1273,306
+          xpic 477,34,3,8,285,577,306
+          xpic 477,11,3,23,366,714,303
+          xpic 0,11,5,20,348,616,303
+          xpic 0,31,5,3,370,1276,306
+          xpic 11,0,106,3,374,1252,306
+          xpic 117,0,74,3,265,1245,306
+          xpic 191,0,278,3,0,1249,306
+          xpic 11,3,53,4,0,1201,306
+          xpic 64,3,49,4,427,1177,306
+          xpic 113,3,31,4,266,1217,306
+          xpic 314,3,6,7,471,886,306
+          xpic 320,3,41,7,129,585,306
+          xpic 361,3,6,7,66,984,306
+          xpic 11,42,241,3,239,1255,306
+          xpic 252,42,217,3,0,1258,306
+          xpic 11,41,241,1,239,1599,304
+          xpic 252,41,109,1,0,1304,306
+          xpic 361,41,6,1,311,1316,306
+          xpic 11,36,133,5,133,1108,306
+        }
+        if(fxt1==9)
+        {
+          xpic 0,0,11,7,417,963,306
+          xpic 0,7,5,4,449,1241,306
+          xpic 469,0,11,3,90,1270,306
+          xpic 477,3,3,8,476,644,305
+          xpic 0,36,11,9,55,504,306
+          xpic 0,34,5,2,472,1300,306
+          xpic 469,42,11,3,110,1273,306
+          xpic 477,34,3,8,288,577,306
+          xpic 477,11,3,23,366,690,303
+          xpic 0,11,5,20,348,640,303
+          xpic 0,31,5,3,375,1276,306
+          xpic 11,0,130,3,350,1252,306
+          xpic 141,0,74,3,265,1245,306
+          xpic 215,0,254,3,0,1249,306
+          xpic 11,3,53,4,53,1201,306
+          xpic 64,3,49,4,403,1177,306
+          xpic 113,3,31,4,297,1217,306
+          xpic 314,3,6,7,471,893,306
+          xpic 320,3,41,7,105,585,306
+          xpic 361,3,6,7,72,984,306
+          xpic 11,42,217,3,263,1255,306
+          xpic 228,42,241,3,0,1258,306
+          xpic 11,41,217,1,263,1599,304
+          xpic 228,41,133,1,0,1304,306
+          xpic 361,41,6,1,317,1316,306
+          xpic 11,36,133,5,266,1108,306
+        }
+      }
+    }
+    if(fxt1>=10)
+    {
+      if(fxt1<20)
+      {
+        if(fxt1==10)
+        {
+          xpic 0,0,11,7,428,963,306
+          xpic 0,7,5,4,454,1241,306
+          xpic 469,0,11,3,101,1270,306
+          xpic 477,3,3,8,477,660,305
+          xpic 0,36,11,9,66,504,306
+          xpic 0,34,5,2,0,1302,306
+          xpic 469,42,11,3,121,1273,306
+          xpic 477,34,3,8,291,577,306
+          xpic 477,11,3,23,366,667,303
+          xpic 0,11,5,20,348,663,303
+          xpic 0,31,5,3,380,1276,306
+          xpic 11,0,153,3,327,1252,306
+          xpic 164,0,74,3,265,1245,306
+          xpic 238,0,231,3,0,1249,306
+          xpic 11,3,53,4,106,1201,306
+          xpic 64,3,49,4,380,1177,306
+          xpic 113,3,31,4,328,1217,306
+          xpic 314,3,6,7,472,963,306
+          xpic 320,3,41,7,82,585,306
+          xpic 361,3,6,7,78,984,306
+          xpic 11,42,194,3,286,1255,306
+          xpic 205,42,264,3,0,1258,306
+          xpic 11,41,194,1,286,1599,304
+          xpic 205,41,156,1,0,1304,306
+          xpic 361,41,6,1,323,1316,306
+          xpic 11,36,133,5,0,1113,306
+        }
+        if(fxt1==11)
+        {
+          xpic 0,0,11,7,439,963,306
+          xpic 0,7,5,4,459,1241,306
+          xpic 469,0,11,3,112,1270,306
+          xpic 477,3,3,8,477,676,305
+          xpic 0,36,11,9,77,504,306
+          xpic 0,34,5,2,5,1302,306
+          xpic 469,42,11,3,132,1273,306
+          xpic 477,34,3,8,294,577,306
+          xpic 477,11,3,23,366,644,303
+          xpic 0,11,5,20,348,686,303
+          xpic 0,31,5,3,385,1276,306
+          xpic 11,0,176,3,304,1252,306
+          xpic 187,0,74,3,265,1245,306
+          xpic 261,0,208,3,0,1249,306
+          xpic 11,3,53,4,159,1201,306
+          xpic 64,3,49,4,357,1177,306
+          xpic 113,3,31,4,359,1217,306
+          xpic 314,3,6,7,300,977,306
+          xpic 320,3,41,7,59,585,306
+          xpic 361,3,6,7,84,984,306
+          xpic 11,42,171,3,309,1255,306
+          xpic 182,42,287,3,0,1258,306
+          xpic 11,41,171,1,309,1599,304
+          xpic 182,41,179,1,0,1304,306
+          xpic 361,41,6,1,329,1316,306
+          xpic 11,36,133,5,133,1113,306
+        }
+        if(fxt1==12)
+        {
+          xpic 0,0,11,7,450,963,306
+          xpic 0,7,5,4,464,1241,306
+          xpic 469,0,11,3,123,1270,306
+          xpic 477,3,3,8,477,724,305
+          xpic 0,36,11,9,88,504,306
+          xpic 0,34,5,2,10,1302,306
+          xpic 469,42,11,3,143,1273,306
+          xpic 477,34,3,8,297,577,306
+          xpic 477,11,3,23,366,620,303
+          xpic 0,11,5,20,348,710,303
+          xpic 0,31,5,3,390,1276,306
+          xpic 11,0,200,3,280,1252,306
+          xpic 211,0,74,3,265,1245,306
+          xpic 285,0,184,3,0,1249,306
+          xpic 11,3,53,4,212,1201,306
+          xpic 64,3,49,4,333,1177,306
+          xpic 113,3,31,4,390,1217,306
+          xpic 314,3,6,7,306,977,306
+          xpic 320,3,41,7,35,585,306
+          xpic 361,3,6,7,90,984,306
+          xpic 11,42,147,3,333,1255,306
+          xpic 158,42,311,3,0,1258,306
+          xpic 11,41,147,1,333,1599,304
+          xpic 158,41,203,1,0,1304,306
+          xpic 361,41,6,1,335,1316,306
+          xpic 11,36,133,5,266,1113,306
+        }
+        if(fxt1==13)
+        {
+          xpic 0,0,11,7,461,963,306
+          xpic 0,7,5,4,469,1241,306
+          xpic 469,0,11,3,134,1270,306
+          xpic 477,3,3,8,476,740,305
+          xpic 0,36,11,9,99,504,306
+          xpic 0,34,5,2,15,1302,306
+          xpic 469,42,11,3,154,1273,306
+          xpic 477,34,3,8,300,577,306
+          xpic 477,11,3,23,366,596,303
+          xpic 0,11,5,4,348,734,303
+          xpic 0,15,5,16,353,418,303
+          xpic 0,31,5,3,395,1276,306
+          xpic 11,0,224,3,256,1252,306
+          xpic 235,0,74,3,265,1245,306
+          xpic 309,0,160,3,0,1249,306
+          xpic 11,3,53,4,265,1201,306
+          xpic 64,3,49,4,309,1177,306
+          xpic 113,3,31,4,421,1217,306
+          xpic 314,3,6,7,312,977,306
+          xpic 320,3,41,7,11,585,306
+          xpic 361,3,6,7,96,984,306
+          xpic 11,42,123,3,357,1255,306
+          xpic 134,42,335,3,0,1258,306
+          xpic 11,41,123,1,357,1599,304
+          xpic 134,41,227,1,0,1304,306
+          xpic 361,41,6,1,341,1316,306
+          xpic 11,36,133,5,0,1118,306
+        }
+        if(fxt1==14)
+        {
+          xpic 0,0,11,7,0,970,306
+          xpic 0,7,5,4,474,1241,306
+          xpic 469,0,11,3,145,1270,306
+          xpic 477,3,3,8,476,755,305
+          xpic 0,36,11,9,110,504,306
+          xpic 0,34,5,2,20,1302,306
+          xpic 469,42,11,3,165,1273,306
+          xpic 477,34,3,8,303,577,306
+          xpic 477,11,3,23,366,573,303
+          xpic 0,11,5,20,353,437,303
+          xpic 0,31,5,3,400,1276,306
+          xpic 11,0,247,3,233,1252,306
+          xpic 258,0,74,3,265,1245,306
+          xpic 332,0,137,3,0,1249,306
+          xpic 11,3,53,4,318,1201,306
+          xpic 64,3,49,4,286,1177,306
+          xpic 113,3,31,4,0,1221,306
+          xpic 314,3,6,7,318,977,306
+          xpic 320,3,12,7,437,809,306
+          xpic 332,3,29,7,0,585,306
+          xpic 361,3,6,7,102,984,306
+          xpic 11,42,100,3,380,1255,306
+          xpic 111,42,358,3,0,1258,306
+          xpic 11,41,100,1,380,1599,304
+          xpic 111,41,250,1,0,1304,306
+          xpic 361,41,6,1,347,1316,306
+          xpic 11,36,133,5,133,1118,306
+        }
+        if(fxt1==15)
+        {
+          xpic 0,0,11,7,11,970,306
+          xpic 0,7,5,4,0,1245,306
+          xpic 469,0,11,3,156,1270,306
+          xpic 477,3,3,8,476,1405,305
+          xpic 0,36,11,9,121,504,306
+          xpic 0,34,5,2,25,1302,306
+          xpic 469,42,11,3,176,1273,306
+          xpic 477,34,3,8,306,577,306
+          xpic 477,11,3,23,366,550,303
+          xpic 0,11,5,20,353,460,303
+          xpic 0,31,5,3,405,1276,306
+          xpic 11,0,270,3,210,1252,306
+          xpic 281,0,74,3,265,1245,306
+          xpic 355,0,114,3,0,1249,306
+          xpic 11,3,53,4,371,1201,306
+          xpic 64,3,49,4,263,1177,306
+          xpic 113,3,31,4,31,1221,306
+          xpic 314,3,6,7,324,977,306
+          xpic 320,3,35,7,414,809,306
+          xpic 355,3,6,7,0,585,306
+          xpic 361,3,6,7,108,984,306
+          xpic 11,42,77,3,403,1255,306
+          xpic 88,42,381,3,0,1258,306
+          xpic 11,41,77,1,403,1599,304
+          xpic 88,41,273,1,0,1304,306
+          xpic 361,41,6,1,353,1316,306
+          xpic 11,36,133,5,266,1118,306
+        }
+        if(fxt1==16)
+        {
+          xpic 0,0,11,7,22,970,306
+          xpic 0,7,5,4,5,1245,306
+          xpic 469,0,11,3,167,1270,306
+          xpic 477,3,3,8,477,1433,305
+          xpic 0,36,11,9,132,504,306
+          xpic 0,34,5,2,30,1302,306
+          xpic 469,42,11,3,187,1273,306
+          xpic 477,34,3,8,309,577,306
+          xpic 477,11,3,23,366,526,303
+          xpic 0,11,5,20,353,484,303
+          xpic 0,31,5,3,410,1276,306
+          xpic 11,0,294,3,186,1252,306
+          xpic 305,0,74,3,265,1245,306
+          xpic 379,0,90,3,0,1249,306
+          xpic 11,3,53,4,424,1201,306
+          xpic 64,3,49,4,239,1177,306
+          xpic 113,3,31,4,62,1221,306
+          xpic 314,3,6,7,330,977,306
+          xpic 320,3,41,7,390,809,306
+          xpic 361,3,6,7,114,984,306
+          xpic 11,42,53,3,427,1255,306
+          xpic 64,42,405,3,0,1258,306
+          xpic 11,41,53,1,427,1599,304
+          xpic 64,41,297,1,0,1304,306
+          xpic 361,41,6,1,359,1316,306
+          xpic 11,36,133,5,0,1123,306
+        }
+        if(fxt1==17)
+        {
+          xpic 0,0,11,7,33,970,306
+          xpic 0,7,5,4,10,1245,306
+          xpic 469,0,11,3,178,1270,306
+          xpic 477,3,3,8,475,1503,305
+          xpic 0,36,11,9,143,504,306
+          xpic 0,34,5,2,35,1302,306
+          xpic 469,42,11,3,198,1273,306
+          xpic 477,34,3,8,312,577,306
+          xpic 477,11,3,23,366,502,303
+          xpic 0,11,5,20,353,508,303
+          xpic 0,31,5,3,415,1276,306
+          xpic 11,0,318,3,162,1252,306
+          xpic 329,0,74,3,265,1245,306
+          xpic 403,0,66,3,0,1249,306
+          xpic 11,3,53,4,0,1205,306
+          xpic 64,3,49,4,215,1177,306
+          xpic 113,3,31,4,93,1221,306
+          xpic 314,3,6,7,336,977,306
+          xpic 320,3,9,7,471,592,306
+          xpic 329,3,32,7,375,809,306
+          xpic 361,3,6,7,120,984,306
+          xpic 11,42,29,3,451,1255,306
+          xpic 40,42,429,3,0,1258,306
+          xpic 11,41,29,1,451,1599,304
+          xpic 40,41,321,1,0,1304,306
+          xpic 361,41,6,1,365,1316,306
+          xpic 11,36,133,5,133,1123,306
+        }
+        if(fxt1==18)
+        {
+          xpic 0,0,11,7,44,970,306
+          xpic 0,7,5,4,15,1245,306
+          xpic 469,0,11,3,189,1270,306
+          xpic 477,3,3,8,476,12,306
+          xpic 0,36,11,9,154,504,306
+          xpic 0,34,5,2,40,1302,306
+          xpic 469,42,11,3,209,1273,306
+          xpic 477,34,3,8,315,577,306
+          xpic 477,11,3,23,366,479,303
+          xpic 0,11,5,20,353,531,303
+          xpic 0,31,5,3,420,1276,306
+          xpic 11,0,341,3,139,1252,306
+          xpic 352,0,74,3,265,1245,306
+          xpic 426,0,43,3,0,1249,306
+          xpic 11,3,53,4,53,1205,306
+          xpic 64,3,49,4,192,1177,306
+          xpic 113,3,31,4,124,1221,306
+          xpic 314,3,6,7,342,977,306
+          xpic 320,3,32,7,448,592,306
+          xpic 352,3,9,7,375,809,306
+          xpic 361,3,6,7,126,984,306
+          xpic 11,42,6,3,474,1255,306
+          xpic 17,42,452,3,0,1258,306
+          xpic 11,41,6,1,474,1599,304
+          xpic 17,41,344,1,0,1304,306
+          xpic 361,41,6,1,371,1316,306
+          xpic 11,36,133,5,266,1123,306
+        }
+        if(fxt1==19)
+        {
+          xpic 0,0,11,7,55,970,306
+          xpic 0,7,5,4,20,1245,306
+          xpic 469,0,11,3,200,1270,306
+          xpic 477,3,3,8,476,24,306
+          xpic 0,36,11,9,165,504,306
+          xpic 0,34,5,2,45,1302,306
+          xpic 469,42,11,3,220,1273,306
+          xpic 477,34,3,8,318,577,306
+          xpic 477,11,3,23,366,456,303
+          xpic 0,11,5,20,353,554,303
+          xpic 0,31,5,3,425,1276,306
+          xpic 11,0,364,3,116,1252,306
+          xpic 375,0,74,3,265,1245,306
+          xpic 449,0,20,3,0,1249,306
+          xpic 11,3,53,4,106,1205,306
+          xpic 64,3,49,4,169,1177,306
+          xpic 113,3,31,4,155,1221,306
+          xpic 314,3,6,7,348,977,306
+          xpic 320,3,41,7,425,592,306
+          xpic 361,3,6,7,132,984,306
+          xpic 11,42,458,3,17,1258,306
+          xpic 11,41,350,1,17,1304,306
+          xpic 361,41,6,1,377,1316,306
+          xpic 11,36,133,5,0,1128,306
+        }
+      }
+    }
+    if(fxt1>=20)
+    {
+      if(fxt1<30)
+      {
+        if(fxt1==20)
+        {
+          xpic 0,0,11,7,66,970,306
+          xpic 0,7,5,4,25,1245,306
+          xpic 469,0,11,3,211,1270,306
+          xpic 477,3,3,8,476,36,306
+          xpic 0,36,11,9,176,504,306
+          xpic 0,34,5,2,50,1302,306
+          xpic 469,42,11,3,231,1273,306
+          xpic 477,34,3,8,321,577,306
+          xpic 477,11,3,23,366,432,303
+          xpic 0,11,5,20,353,578,303
+          xpic 0,31,5,3,430,1276,306
+          xpic 11,0,388,3,92,1252,306
+          xpic 399,0,70,3,265,1245,306
+          xpic 11,3,53,4,159,1205,306
+          xpic 64,3,49,4,145,1177,306
+          xpic 113,3,31,4,186,1221,306
+          xpic 314,3,6,7,354,977,306
+          xpic 320,3,41,7,401,592,306
+          xpic 361,3,6,7,138,984,306
+          xpic 11,42,439,3,41,1258,306
+          xpic 450,42,19,3,339,1245,306
+          xpic 11,41,350,1,41,1304,306
+          xpic 361,41,6,1,383,1316,306
+          xpic 11,36,133,5,133,1128,306
+        }
+        if(fxt1==21)
+        {
+          xpic 0,0,11,7,77,970,306
+          xpic 0,7,5,4,30,1245,306
+          xpic 469,0,11,3,222,1270,306
+          xpic 477,3,3,8,476,48,306
+          xpic 0,36,11,9,187,504,306
+          xpic 0,34,5,2,55,1302,306
+          xpic 469,42,11,3,242,1273,306
+          xpic 477,34,3,8,324,577,306
+          xpic 477,11,3,10,387,802,303
+          xpic 477,21,3,13,366,418,303
+          xpic 0,11,5,20,353,602,303
+          xpic 0,31,5,3,435,1276,306
+          xpic 11,0,412,3,68,1252,306
+          xpic 423,0,46,3,265,1245,306
+          xpic 11,3,53,4,212,1205,306
+          xpic 64,3,49,4,121,1177,306
+          xpic 113,3,31,4,217,1221,306
+          xpic 314,3,6,7,360,977,306
+          xpic 320,3,41,7,377,592,306
+          xpic 361,3,6,7,144,984,306
+          xpic 11,42,415,3,65,1258,306
+          xpic 426,42,43,3,339,1245,306
+          xpic 11,41,350,1,65,1304,306
+          xpic 361,41,6,1,389,1316,306
+          xpic 11,36,133,5,266,1128,306
+        }
+        if(fxt1==22)
+        {
+          xpic 0,0,11,7,88,970,306
+          xpic 0,7,5,4,35,1245,306
+          xpic 469,0,11,3,233,1270,306
+          xpic 477,3,3,8,476,192,306
+          xpic 0,36,11,9,198,504,306
+          xpic 0,34,5,2,60,1302,306
+          xpic 469,42,11,3,253,1273,306
+          xpic 477,34,3,8,327,577,306
+          xpic 477,11,3,23,387,779,303
+          xpic 0,11,5,20,353,625,303
+          xpic 0,31,5,3,440,1276,306
+          xpic 11,0,435,3,45,1252,306
+          xpic 446,0,23,3,265,1245,306
+          xpic 11,3,53,4,265,1205,306
+          xpic 64,3,49,4,98,1177,306
+          xpic 113,3,31,4,248,1221,306
+          xpic 314,3,6,7,366,977,306
+          xpic 320,3,41,7,354,592,306
+          xpic 361,3,6,7,150,984,306
+          xpic 11,42,392,3,88,1258,306
+          xpic 403,42,66,3,339,1245,306
+          xpic 11,41,350,1,88,1304,306
+          xpic 361,41,6,1,395,1316,306
+          xpic 11,36,133,5,0,1133,306
+        }
+        if(fxt1==23)
+        {
+          xpic 0,0,11,7,99,970,306
+          xpic 0,7,5,4,40,1245,306
+          xpic 469,0,11,3,244,1270,306
+          xpic 477,3,3,8,475,288,306
+          xpic 0,36,11,9,209,504,306
+          xpic 0,34,5,2,65,1302,306
+          xpic 469,42,11,3,264,1273,306
+          xpic 477,34,3,8,330,577,306
+          xpic 477,11,3,23,387,756,303
+          xpic 0,11,5,20,353,648,303
+          xpic 0,31,5,3,445,1276,306
+          xpic 11,0,458,3,22,1252,306
+          xpic 11,3,53,4,318,1205,306
+          xpic 64,3,49,4,75,1177,306
+          xpic 113,3,31,4,279,1221,306
+          xpic 314,3,6,7,372,977,306
+          xpic 320,3,41,7,331,592,306
+          xpic 361,3,6,7,156,984,306
+          xpic 11,42,369,3,111,1258,306
+          xpic 380,42,74,3,339,1245,306
+          xpic 454,42,15,3,0,1255,306
+          xpic 11,41,350,1,111,1304,306
+          xpic 361,41,6,1,401,1316,306
+          xpic 11,36,133,5,133,1133,306
+        }
+        if(fxt1==24)
+        {
+          xpic 0,0,11,7,110,970,306
+          xpic 0,7,5,4,45,1245,306
+          xpic 469,0,11,3,255,1270,306
+          xpic 477,3,3,8,476,1589,305
+          xpic 0,36,11,9,220,504,306
+          xpic 0,34,5,2,70,1302,306
+          xpic 469,42,11,3,275,1273,306
+          xpic 477,34,3,8,333,577,306
+          xpic 477,11,3,6,369,732,303
+          xpic 477,17,3,17,387,738,303
+          xpic 0,11,5,20,353,672,303
+          xpic 0,31,5,3,450,1276,306
+          xpic 11,0,2,3,478,1249,306
+          xpic 13,0,456,3,0,1252,306
+          xpic 11,3,53,4,371,1205,306
+          xpic 64,3,49,4,51,1177,306
+          xpic 113,3,31,4,310,1221,306
+          xpic 314,3,6,7,378,977,306
+          xpic 320,3,41,7,307,592,306
+          xpic 361,3,6,7,162,984,306
+          xpic 11,42,345,3,135,1258,306
+          xpic 356,42,74,3,339,1245,306
+          xpic 430,42,39,3,0,1255,306
+          xpic 11,41,345,1,135,1304,306
+          xpic 356,41,5,1,365,1302,306
+          xpic 361,41,6,1,407,1316,306
+          xpic 11,36,133,5,266,1133,306
+        }
+        if(fxt1==25)
+        {
+          xpic 0,0,11,7,121,970,306
+          xpic 0,7,5,4,50,1245,306
+          xpic 469,0,11,3,266,1270,306
+          xpic 477,3,3,8,475,371,306
+          xpic 0,36,11,9,231,504,306
+          xpic 0,34,5,2,75,1302,306
+          xpic 469,42,11,3,286,1273,306
+          xpic 477,34,3,8,336,577,306
+          xpic 477,11,3,23,369,708,303
+          xpic 0,11,5,20,353,696,303
+          xpic 0,31,5,3,455,1276,306
+          xpic 11,0,26,3,454,1249,306
+          xpic 37,0,432,3,0,1252,306
+          xpic 11,3,53,4,424,1205,306
+          xpic 64,3,49,4,27,1177,306
+          xpic 113,3,31,4,341,1221,306
+          xpic 314,3,6,7,384,977,306
+          xpic 320,3,41,7,283,592,306
+          xpic 361,3,6,7,168,984,306
+          xpic 11,42,321,3,159,1258,306
+          xpic 332,42,74,3,339,1245,306
+          xpic 406,42,63,3,0,1255,306
+          xpic 11,41,321,1,159,1304,306
+          xpic 332,41,29,1,365,1302,306
+          xpic 361,41,6,1,413,1316,306
+          xpic 11,36,133,5,0,1138,306
+        }
+        if(fxt1==26)
+        {
+          xpic 0,0,11,7,132,970,306
+          xpic 0,7,5,4,55,1245,306
+          xpic 469,0,11,3,277,1270,306
+          xpic 477,3,3,8,477,431,306
+          xpic 0,36,11,9,242,504,306
+          xpic 0,34,5,2,80,1302,306
+          xpic 469,42,11,3,297,1273,306
+          xpic 477,34,3,8,339,577,306
+          xpic 477,11,3,23,369,685,303
+          xpic 0,11,5,19,353,719,303
+          xpic 0,30,5,1,358,418,303
+          xpic 0,31,5,3,460,1276,306
+          xpic 11,0,49,3,431,1249,306
+          xpic 60,0,409,3,0,1252,306
+          xpic 11,3,53,4,0,1209,306
+          xpic 64,3,49,4,4,1177,306
+          xpic 113,3,31,4,372,1221,306
+          xpic 314,3,6,7,390,977,306
+          xpic 320,3,41,7,260,592,306
+          xpic 361,3,6,7,174,984,306
+          xpic 11,42,298,3,182,1258,306
+          xpic 309,42,74,3,339,1245,306
+          xpic 383,42,86,3,0,1255,306
+          xpic 11,41,298,1,182,1304,306
+          xpic 309,41,52,1,365,1302,306
+          xpic 361,41,6,1,419,1316,306
+          xpic 11,36,133,5,133,1138,306
+        }
+        if(fxt1==27)
+        {
+          xpic 0,0,11,7,143,970,306
+          xpic 0,7,5,4,60,1245,306
+          xpic 469,0,11,3,288,1270,306
+          xpic 477,3,3,8,475,459,306
+          xpic 0,36,11,9,253,504,306
+          xpic 0,34,5,2,85,1302,306
+          xpic 469,42,11,3,308,1273,306
+          xpic 477,34,3,8,342,577,306
+          xpic 477,11,3,23,369,662,303
+          xpic 0,11,5,20,358,422,303
+          xpic 0,31,5,3,465,1276,306
+          xpic 11,0,72,3,408,1249,306
+          xpic 83,0,386,3,0,1252,306
+          xpic 11,3,53,4,53,1209,306
+          xpic 64,3,19,4,461,1173,306
+          xpic 83,3,30,4,0,1177,306
+          xpic 113,3,31,4,403,1221,306
+          xpic 314,3,6,7,396,977,306
+          xpic 320,3,41,7,237,592,306
+          xpic 361,3,6,7,180,984,306
+          xpic 11,42,275,3,205,1258,306
+          xpic 286,42,74,3,339,1245,306
+          xpic 360,42,109,3,0,1255,306
+          xpic 11,41,275,1,205,1304,306
+          xpic 286,41,74,1,365,1302,306
+          xpic 360,41,1,1,0,1599,304
+          xpic 361,41,6,1,425,1316,306
+          xpic 11,36,133,5,266,1138,306
+        }
+        if(fxt1==28)
+        {
+          xpic 0,0,11,7,154,970,306
+          xpic 0,7,5,4,65,1245,306
+          xpic 469,0,11,3,299,1270,306
+          xpic 477,3,3,8,476,468,306
+          xpic 0,36,11,9,264,504,306
+          xpic 0,34,5,2,90,1302,306
+          xpic 469,42,11,3,319,1273,306
+          xpic 477,34,3,8,345,577,306
+          xpic 477,11,3,23,369,638,303
+          xpic 0,11,5,20,358,446,303
+          xpic 0,31,5,3,470,1276,306
+          xpic 11,0,96,3,384,1249,306
+          xpic 107,0,362,3,0,1252,306
+          xpic 11,3,53,4,106,1209,306
+          xpic 64,3,43,4,437,1173,306
+          xpic 107,3,6,4,0,1177,306
+          xpic 113,3,31,4,434,1221,306
+          xpic 314,3,6,7,402,977,306
+          xpic 320,3,41,7,213,592,306
+          xpic 361,3,6,7,186,984,306
+          xpic 11,42,251,3,229,1258,306
+          xpic 262,42,74,3,339,1245,306
+          xpic 336,42,133,3,0,1255,306
+          xpic 11,41,251,1,229,1304,306
+          xpic 262,41,74,1,365,1302,306
+          xpic 336,41,25,1,0,1599,304
+          xpic 361,41,6,1,431,1316,306
+          xpic 11,36,133,5,0,1143,306
+        }
+        if(fxt1==29)
+        {
+          xpic 0,0,11,7,165,970,306
+          xpic 0,7,5,4,70,1245,306
+          xpic 469,0,11,3,310,1270,306
+          xpic 477,3,3,8,476,477,306
+          xpic 0,36,11,9,275,504,306
+          xpic 0,34,5,2,95,1302,306
+          xpic 469,42,11,3,330,1273,306
+          xpic 477,34,3,8,348,577,306
+          xpic 477,11,3,23,369,614,303
+          xpic 0,11,5,20,358,470,303
+          xpic 0,31,5,3,475,1276,306
+          xpic 11,0,120,3,360,1249,306
+          xpic 131,0,338,3,0,1252,306
+          xpic 11,3,53,4,159,1209,306
+          xpic 64,3,49,4,413,1173,306
+          xpic 113,3,31,4,0,1225,306
+          xpic 314,3,6,7,408,977,306
+          xpic 320,3,41,7,189,592,306
+          xpic 361,3,6,7,192,984,306
+          xpic 11,42,227,3,253,1258,306
+          xpic 238,42,74,3,339,1245,306
+          xpic 312,42,157,3,0,1255,306
+          xpic 11,41,227,1,253,1304,306
+          xpic 238,41,74,1,365,1302,306
+          xpic 312,41,49,1,0,1599,304
+          xpic 361,41,6,1,437,1316,306
+          xpic 11,36,133,5,133,1143,306
+        }
+      }
+    }
+    if(fxt1>=30)
+    {
+      if(fxt1<40)
+      {
+        if(fxt1==30)
+        {
+          xpic 0,0,11,7,176,970,306
+          xpic 0,7,5,4,75,1245,306
+          xpic 469,0,11,3,321,1270,306
+          xpic 477,3,3,8,475,495,306
+          xpic 0,36,11,9,286,504,306
+          xpic 0,34,5,2,100,1302,306
+          xpic 469,42,11,3,341,1273,306
+          xpic 477,34,3,8,351,577,306
+          xpic 477,11,3,23,369,591,303
+          xpic 0,11,5,20,358,493,303
+          xpic 0,31,5,3,0,1279,306
+          xpic 11,0,143,3,337,1249,306
+          xpic 154,0,315,3,0,1252,306
+          xpic 11,3,53,4,212,1209,306
+          xpic 64,3,49,4,390,1173,306
+          xpic 113,3,31,4,31,1225,306
+          xpic 314,3,6,7,414,977,306
+          xpic 320,3,41,7,166,592,306
+          xpic 361,3,6,7,198,984,306
+          xpic 11,42,204,3,276,1258,306
+          xpic 215,42,74,3,339,1245,306
+          xpic 289,42,180,3,0,1255,306
+          xpic 11,41,204,1,276,1304,306
+          xpic 215,41,74,1,365,1302,306
+          xpic 289,41,72,1,0,1599,304
+          xpic 361,41,6,1,443,1316,306
+          xpic 11,36,133,5,266,1143,306
+        }
+        if(fxt1==31)
+        {
+          xpic 0,0,11,7,187,970,306
+          xpic 0,7,5,4,80,1245,306
+          xpic 469,0,11,3,332,1270,306
+          xpic 477,3,3,8,475,537,306
+          xpic 0,36,11,9,297,504,306
+          xpic 0,34,5,2,105,1302,306
+          xpic 469,42,11,3,352,1273,306
+          xpic 477,34,3,8,354,577,306
+          xpic 477,11,3,23,369,568,303
+          xpic 0,11,5,20,358,516,303
+          xpic 0,31,5,3,5,1279,306
+          xpic 11,0,166,3,314,1249,306
+          xpic 177,0,292,3,0,1252,306
+          xpic 11,3,53,4,265,1209,306
+          xpic 64,3,49,4,367,1173,306
+          xpic 113,3,31,4,62,1225,306
+          xpic 314,3,6,7,420,977,306
+          xpic 320,3,41,7,143,592,306
+          xpic 361,3,6,7,204,984,306
+          xpic 11,42,181,3,299,1258,306
+          xpic 192,42,74,3,339,1245,306
+          xpic 266,42,203,3,0,1255,306
+          xpic 11,41,181,1,299,1304,306
+          xpic 192,41,74,1,365,1302,306
+          xpic 266,41,95,1,0,1599,304
+          xpic 361,41,6,1,449,1316,306
+          xpic 11,36,133,5,0,1148,306
+        }
+        if(fxt1==32)
+        {
+          xpic 0,0,11,7,198,970,306
+          xpic 0,7,5,4,85,1245,306
+          xpic 469,0,11,3,343,1270,306
+          xpic 477,3,3,8,476,569,306
+          xpic 0,36,11,9,308,504,306
+          xpic 0,34,5,2,110,1302,306
+          xpic 469,42,11,3,363,1273,306
+          xpic 477,34,3,8,357,577,306
+          xpic 477,11,3,23,369,544,303
+          xpic 0,11,5,20,358,540,303
+          xpic 0,31,5,3,10,1279,306
+          xpic 11,0,190,3,290,1249,306
+          xpic 201,0,268,3,0,1252,306
+          xpic 11,3,53,4,318,1209,306
+          xpic 64,3,49,4,343,1173,306
+          xpic 113,3,31,4,93,1225,306
+          xpic 314,3,6,7,426,977,306
+          xpic 320,3,41,7,119,592,306
+          xpic 361,3,6,7,210,984,306
+          xpic 11,42,157,3,323,1258,306
+          xpic 168,42,74,3,339,1245,306
+          xpic 242,42,227,3,0,1255,306
+          xpic 11,41,157,1,323,1304,306
+          xpic 168,41,74,1,365,1302,306
+          xpic 242,41,119,1,0,1599,304
+          xpic 361,41,6,1,455,1316,306
+          xpic 11,36,133,5,133,1148,306
+        }
+        if(fxt1==33)
+        {
+          xpic 0,0,11,7,209,970,306
+          xpic 0,7,5,4,90,1245,306
+          xpic 469,0,11,3,354,1270,306
+          xpic 477,3,3,8,228,577,306
+          xpic 0,36,11,9,319,504,306
+          xpic 0,34,5,2,115,1302,306
+          xpic 469,42,11,3,374,1273,306
+          xpic 477,34,3,8,360,577,306
+          xpic 477,11,3,23,369,520,303
+          xpic 0,11,5,20,358,564,303
+          xpic 0,31,5,3,15,1279,306
+          xpic 11,0,214,3,266,1249,306
+          xpic 225,0,244,3,0,1252,306
+          xpic 11,3,53,4,371,1209,306
+          xpic 64,3,49,4,319,1173,306
+          xpic 113,3,31,4,124,1225,306
+          xpic 314,3,6,7,432,977,306
+          xpic 320,3,41,7,95,592,306
+          xpic 361,3,6,7,216,984,306
+          xpic 11,42,133,3,347,1258,306
+          xpic 144,42,74,3,339,1245,306
+          xpic 218,42,251,3,0,1255,306
+          xpic 11,41,133,1,347,1304,306
+          xpic 144,41,74,1,365,1302,306
+          xpic 218,41,143,1,0,1599,304
+          xpic 361,41,6,1,461,1316,306
+          xpic 11,36,133,5,266,1148,306
+        }
+        if(fxt1==34)
+        {
+          xpic 0,0,11,7,220,970,306
+          xpic 0,7,5,4,95,1245,306
+          xpic 469,0,11,3,365,1270,306
+          xpic 477,3,3,8,231,577,306
+          xpic 0,36,11,9,330,504,306
+          xpic 0,34,5,2,120,1302,306
+          xpic 469,42,11,3,385,1273,306
+          xpic 477,34,3,8,363,577,306
+          xpic 477,11,3,23,369,497,303
+          xpic 0,11,5,20,358,587,303
+          xpic 0,31,5,3,20,1279,306
+          xpic 11,0,237,3,243,1249,306
+          xpic 248,0,221,3,0,1252,306
+          xpic 11,3,53,4,424,1209,306
+          xpic 64,3,49,4,296,1173,306
+          xpic 113,3,31,4,155,1225,306
+          xpic 314,3,6,7,438,977,306
+          xpic 320,3,41,7,72,592,306
+          xpic 361,3,6,7,222,984,306
+          xpic 11,42,110,3,370,1258,306
+          xpic 121,42,74,3,339,1245,306
+          xpic 195,42,274,3,0,1255,306
+          xpic 11,41,110,1,370,1304,306
+          xpic 121,41,74,1,365,1302,306
+          xpic 195,41,166,1,0,1599,304
+          xpic 361,41,6,1,467,1316,306
+          xpic 11,36,133,5,0,1153,306
+        }
+        if(fxt1==35)
+        {
+          xpic 0,0,11,7,231,970,306
+          xpic 0,7,5,4,100,1245,306
+          xpic 469,0,11,3,376,1270,306
+          xpic 477,3,3,8,234,577,306
+          xpic 0,36,11,9,341,504,306
+          xpic 0,34,5,2,125,1302,306
+          xpic 469,42,11,3,396,1273,306
+          xpic 477,34,3,8,366,577,306
+          xpic 477,11,3,23,369,474,303
+          xpic 0,11,5,20,358,610,303
+          xpic 0,31,5,3,25,1279,306
+          xpic 11,0,260,3,220,1249,306
+          xpic 271,0,198,3,0,1252,306
+          xpic 11,3,53,4,0,1213,306
+          xpic 64,3,49,4,273,1173,306
+          xpic 113,3,31,4,186,1225,306
+          xpic 314,3,6,7,444,977,306
+          xpic 320,3,41,7,49,592,306
+          xpic 361,3,6,7,228,984,306
+          xpic 11,42,87,3,393,1258,306
+          xpic 98,42,74,3,339,1245,306
+          xpic 172,42,297,3,0,1255,306
+          xpic 11,41,87,1,393,1304,306
+          xpic 98,41,74,1,365,1302,306
+          xpic 172,41,189,1,0,1599,304
+          xpic 361,41,6,1,473,1316,306
+          xpic 11,36,133,5,133,1153,306
+        }
+        if(fxt1==36)
+        {
+          xpic 0,0,11,7,242,970,306
+          xpic 0,7,5,4,105,1245,306
+          xpic 469,0,11,3,387,1270,306
+          xpic 477,3,3,8,237,577,306
+          xpic 0,36,11,9,352,504,306
+          xpic 0,34,5,2,130,1302,306
+          xpic 469,42,11,3,407,1273,306
+          xpic 477,34,3,8,369,577,306
+          xpic 477,11,3,23,369,450,303
+          xpic 0,11,5,20,358,634,303
+          xpic 0,31,5,3,30,1279,306
+          xpic 11,0,284,3,196,1249,306
+          xpic 295,0,174,3,0,1252,306
+          xpic 11,3,53,4,53,1213,306
+          xpic 64,3,49,4,249,1173,306
+          xpic 113,3,31,4,217,1225,306
+          xpic 314,3,6,7,472,697,306
+          xpic 320,3,41,7,25,592,306
+          xpic 361,3,6,7,234,984,306
+          xpic 11,42,63,3,417,1258,306
+          xpic 74,42,74,3,339,1245,306
+          xpic 148,42,321,3,0,1255,306
+          xpic 11,41,63,1,417,1304,306
+          xpic 74,41,74,1,365,1302,306
+          xpic 148,41,213,1,0,1599,304
+          xpic 361,41,6,1,0,1317,306
+          xpic 11,36,133,5,266,1153,306
+        }
+        if(fxt1==37)
+        {
+          xpic 0,0,11,7,253,970,306
+          xpic 0,7,5,4,110,1245,306
+          xpic 469,0,11,3,398,1270,306
+          xpic 477,3,3,8,240,577,306
+          xpic 0,36,11,9,363,504,306
+          xpic 0,34,5,2,135,1302,306
+          xpic 469,42,11,3,418,1273,306
+          xpic 477,34,3,8,372,577,306
+          xpic 477,11,3,23,369,426,303
+          xpic 0,11,5,20,358,658,303
+          xpic 0,31,5,3,35,1279,306
+          xpic 11,0,308,3,172,1249,306
+          xpic 319,0,150,3,0,1252,306
+          xpic 11,3,53,4,106,1213,306
+          xpic 64,3,49,4,225,1173,306
+          xpic 113,3,31,4,248,1225,306
+          xpic 314,3,6,7,450,977,306
+          xpic 320,3,41,7,1,592,306
+          xpic 361,3,6,7,240,984,306
+          xpic 11,42,39,3,441,1258,306
+          xpic 50,42,74,3,339,1245,306
+          xpic 124,42,345,3,0,1255,306
+          xpic 11,41,39,1,441,1304,306
+          xpic 50,41,74,1,365,1302,306
+          xpic 124,41,237,1,0,1599,304
+          xpic 361,41,6,1,6,1317,306
+          xpic 11,36,133,5,0,1158,306
+        }
+        if(fxt1==38)
+        {
+          xpic 0,0,11,7,264,970,306
+          xpic 0,7,5,4,115,1245,306
+          xpic 469,0,11,3,409,1270,306
+          xpic 477,3,3,8,243,577,306
+          xpic 0,36,11,9,374,504,306
+          xpic 0,34,5,2,140,1302,306
+          xpic 469,42,11,3,429,1273,306
+          xpic 477,34,3,8,375,577,306
+          xpic 477,11,3,15,363,723,303
+          xpic 477,26,3,8,369,418,303
+          xpic 0,11,5,20,358,681,303
+          xpic 0,31,5,3,40,1279,306
+          xpic 11,0,331,3,149,1249,306
+          xpic 342,0,127,3,0,1252,306
+          xpic 11,3,53,4,159,1213,306
+          xpic 64,3,49,4,202,1173,306
+          xpic 113,3,31,4,279,1225,306
+          xpic 314,3,6,7,456,977,306
+          xpic 320,3,22,7,458,585,306
+          xpic 342,3,19,7,0,592,306
+          xpic 361,3,6,7,12,984,306
+          xpic 11,42,16,3,464,1258,306
+          xpic 27,42,74,3,339,1245,306
+          xpic 101,42,368,3,0,1255,306
+          xpic 11,41,16,1,464,1304,306
+          xpic 27,41,74,1,365,1302,306
+          xpic 101,41,260,1,0,1599,304
+          xpic 361,41,6,1,12,1317,306
+          xpic 11,36,133,5,133,1158,306
+        }
+        if(fxt1==39)
+        {
+          xpic 0,0,11,7,275,970,306
+          xpic 0,7,5,4,120,1245,306
+          xpic 469,0,11,3,420,1270,306
+          xpic 477,3,3,8,246,577,306
+          xpic 0,36,11,9,385,504,306
+          xpic 0,34,5,2,145,1302,306
+          xpic 469,42,11,3,440,1273,306
+          xpic 477,34,3,8,378,577,306
+          xpic 477,11,3,23,363,700,303
+          xpic 0,11,5,20,358,704,303
+          xpic 0,31,5,3,45,1279,306
+          xpic 11,0,354,3,126,1249,306
+          xpic 365,0,104,3,0,1252,306
+          xpic 11,3,53,4,212,1213,306
+          xpic 64,3,49,4,179,1173,306
+          xpic 113,3,31,4,310,1225,306
+          xpic 314,3,6,7,462,977,306
+          xpic 320,3,41,7,435,585,306
+          xpic 361,3,6,7,246,984,306
+          xpic 11,42,67,3,346,1245,306
+          xpic 78,42,391,3,0,1255,306
+          xpic 11,41,67,1,372,1302,306
+          xpic 78,41,283,1,0,1599,304
+          xpic 361,41,6,1,18,1317,306
+          xpic 11,36,133,5,266,1158,306
+        }
+      }
+    }
+    if(fxt1>=40)
+    {
+      if(fxt1<50)
+      {
+        if(fxt1==40)
+        {
+          xpic 0,0,11,7,286,970,306
+          xpic 0,7,5,4,125,1245,306
+          xpic 469,0,11,3,431,1270,306
+          xpic 477,3,3,8,249,577,306
+          xpic 0,36,11,9,396,504,306
+          xpic 0,34,5,2,150,1302,306
+          xpic 469,42,11,3,451,1273,306
+          xpic 477,34,3,8,381,577,306
+          xpic 477,11,3,23,363,676,303
+          xpic 0,11,5,10,358,728,303
+          xpic 0,21,5,10,382,738,303
+          xpic 0,31,5,3,50,1279,306
+          xpic 11,0,378,3,102,1249,306
+          xpic 389,0,80,3,0,1252,306
+          xpic 11,3,53,4,265,1213,306
+          xpic 64,3,49,4,155,1173,306
+          xpic 113,3,31,4,341,1225,306
+          xpic 314,3,6,7,468,977,306
+          xpic 320,3,41,7,411,585,306
+          xpic 361,3,6,7,252,984,306
+          xpic 11,42,43,3,370,1245,306
+          xpic 54,42,415,3,0,1255,306
+          xpic 11,41,43,1,396,1302,306
+          xpic 54,41,307,1,0,1599,304
+          xpic 361,41,6,1,24,1317,306
+          xpic 11,36,133,5,0,1163,306
+        }
+        if(fxt1==41)
+        {
+          xpic 0,0,11,7,297,970,306
+          xpic 0,7,5,4,130,1245,306
+          xpic 469,0,11,3,442,1270,306
+          xpic 477,3,3,8,252,577,306
+          xpic 0,36,11,9,407,504,306
+          xpic 0,34,5,2,155,1302,306
+          xpic 469,42,11,3,462,1273,306
+          xpic 477,34,3,8,384,577,306
+          xpic 477,11,3,23,363,652,303
+          xpic 0,11,5,20,382,752,303
+          xpic 0,31,5,3,55,1279,306
+          xpic 11,0,402,3,78,1249,306
+          xpic 413,0,56,3,0,1252,306
+          xpic 11,3,53,4,318,1213,306
+          xpic 64,3,49,4,131,1173,306
+          xpic 113,3,31,4,372,1225,306
+          xpic 314,3,6,7,474,977,306
+          xpic 320,3,41,7,387,585,306
+          xpic 361,3,6,7,258,984,306
+          xpic 11,42,19,3,394,1245,306
+          xpic 30,42,439,3,0,1255,306
+          xpic 11,41,19,1,420,1302,306
+          xpic 30,41,331,1,0,1599,304
+          xpic 361,41,6,1,30,1317,306
+          xpic 11,36,133,5,133,1163,306
+        }
+        if(fxt1==42)
+        {
+          xpic 0,0,11,7,308,970,306
+          xpic 0,7,5,4,135,1245,306
+          xpic 469,0,11,3,453,1270,306
+          xpic 477,3,3,8,255,577,306
+          xpic 0,36,11,9,418,504,306
+          xpic 0,34,5,2,160,1302,306
+          xpic 469,42,11,3,0,1276,306
+          xpic 477,34,3,8,387,577,306
+          xpic 477,11,3,23,363,629,303
+          xpic 0,11,5,20,382,775,303
+          xpic 0,31,5,3,60,1279,306
+          xpic 11,0,425,3,55,1249,306
+          xpic 436,0,33,3,0,1252,306
+          xpic 11,3,53,4,371,1213,306
+          xpic 64,3,49,4,108,1173,306
+          xpic 113,3,31,4,403,1225,306
+          xpic 314,3,6,7,0,984,306
+          xpic 320,3,41,7,364,585,306
+          xpic 361,3,6,7,264,984,306
+          xpic 11,42,458,3,4,1255,306
+          xpic 11,41,350,1,4,1599,304
+          xpic 361,41,6,1,36,1317,306
+          xpic 11,36,133,5,266,1163,306
+        }
+        if(fxt1==43)
+        {
+          xpic 0,0,11,7,319,970,306
+          xpic 0,7,5,4,140,1245,306
+          xpic 469,0,11,3,464,1270,306
+          xpic 477,3,3,8,258,577,306
+          xpic 0,36,11,9,429,504,306
+          xpic 0,34,5,2,165,1302,306
+          xpic 469,42,11,3,11,1276,306
+          xpic 477,34,3,8,390,577,306
+          xpic 477,11,3,23,363,606,303
+          xpic 0,11,5,14,382,798,303
+          xpic 0,25,5,6,348,418,303
+          xpic 0,31,5,3,65,1279,306
+          xpic 11,0,448,3,32,1249,306
+          xpic 459,0,10,3,0,1252,306
+          xpic 11,3,53,4,424,1213,306
+          xpic 64,3,49,4,85,1173,306
+          xpic 113,3,31,4,434,1225,306
+          xpic 314,3,6,7,6,984,306
+          xpic 320,3,41,7,341,585,306
+          xpic 361,3,6,7,270,984,306
+          xpic 11,42,453,3,27,1255,306
+          xpic 464,42,5,3,0,1258,306
+          xpic 11,41,350,1,27,1599,304
+          xpic 361,41,6,1,42,1317,306
+          xpic 11,36,133,5,0,1168,306
+        }
+      }
+    }
+  }
+  if(fxs2==0&&fxs3==1)
+  {
+    xpic 0,0,11,7,468,577,306
+    xpic 0,7,5,4,475,823,306
+    xpic 469,0,11,3,413,1245,306
+    xpic 477,3,3,8,477,148,304
+    xpic 0,36,11,9,420,495,306
+    xpic 0,34,5,2,475,1279,306
+    xpic 469,42,11,3,0,1273,306
+    xpic 477,34,3,8,477,148,304
+    xpic 477,11,3,23,472,738,303
+    xpic 0,11,5,20,475,966,304
+    xpic 0,31,5,3,475,1270,306
+    xpic 11,0,458,3,0,1267,306
+    xpic 11,3,53,4,0,1197,306
+    xpic 64,3,49,4,0,1217,306
+    xpic 113,3,31,4,445,1168,306
+    xpic 314,3,6,7,472,697,306
+    xpic 320,3,41,7,436,704,306
+    xpic 361,3,6,7,12,984,306
+    xpic 11,42,458,3,0,1267,306
+    xpic 11,41,350,1,0,1315,306
+    xpic 361,41,6,1,474,1302,306
+    xpic 11,36,133,5,158,1093,306
+  }
+  fxs3=fxs2
+  fxs2=1
+  if(lnkDMR.txt=="")
+  {
+    fxs2=0
+  }
+  if(lnkDMR.txt=="Listening")
+  {
+    fxs2=0
+  }
+  if(lnkDMR.txt=="1 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkDMR.txt=="2 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkDMR.txt=="Waiting")
+  {
+    fxs2=0
+  }
+  if(fxs2!=still0.val)
+  {
+    still0.val=fxs2
+    if(fxs2==1)
+    {
+      xpic 244,154,16,11,414,288,306
+      xpic 346,154,14,11,254,300,306
+      xpic 244,192,16,13,384,1447,305
+      xpic 346,192,14,13,423,1461,305
+      xpic 349,165,11,27,468,423,304
+      xpic 244,165,13,27,463,250,304
+      xpic 260,154,86,8,86,529,306
+      xpic 260,195,86,10,0,331,306
+    }
+    if(fxs2==0)
+    {
+      xpic 244,154,16,11,398,288,306
+      xpic 346,154,14,11,240,300,306
+      xpic 244,192,16,13,456,1419,305
+      xpic 346,192,14,13,466,628,305
+      xpic 349,165,11,27,468,395,304
+      xpic 244,165,13,27,466,218,304
+      xpic 260,154,86,8,0,529,306
+      xpic 260,195,86,10,384,321,306
+    }
+  }
+  fxs2=1
+  if(lnkDStar.txt=="")
+  {
+    fxs2=0
+  }
+  if(lnkDStar.txt=="Listening")
+  {
+    fxs2=0
+  }
+  if(lnkDStar.txt=="1 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkDStar.txt=="2 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkDStar.txt=="Waiting")
+  {
+    fxs2=0
+  }
+  if(fxs2!=still1.val)
+  {
+    still1.val=fxs2
+    if(fxs2==1)
+    {
+      xpic 360,151,14,14,466,564,305
+      xpic 460,151,16,14,376,830,305
+      xpic 360,192,14,13,451,1461,305
+      xpic 460,192,16,13,416,1447,305
+      xpic 463,165,13,27,455,395,304
+      xpic 360,165,11,27,283,646,304
+      xpic 374,151,86,11,0,1589,305
+      xpic 374,195,86,10,172,331,306
+    }
+    if(fxs2==0)
+    {
+      xpic 360,151,14,14,466,548,305
+      xpic 460,151,16,14,360,830,305
+      xpic 360,192,14,13,437,1461,305
+      xpic 460,192,16,13,400,1447,305
+      xpic 463,165,13,27,458,310,304
+      xpic 360,165,11,27,272,646,304
+      xpic 374,151,86,11,312,288,306
+      xpic 374,195,86,10,86,331,306
+    }
+  }
+  fxs2=1
+  if(lnkYSF.txt=="")
+  {
+    fxs2=0
+  }
+  if(lnkYSF.txt=="Listening")
+  {
+    fxs2=0
+  }
+  if(lnkYSF.txt=="1 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkYSF.txt=="2 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkYSF.txt=="Waiting")
+  {
+    fxs2=0
+  }
+  if(fxs2!=still2.val)
+  {
+    still2.val=fxs2
+    if(fxs2==1)
+    {
+      xpic 244,206,16,13,464,1447,305
+      xpic 346,206,14,13,278,1475,305
+      xpic 244,246,16,13,264,1461,305
+      xpic 346,246,14,13,292,1475,305
+      xpic 349,219,11,27,305,646,304
+      xpic 244,219,13,27,467,563,304
+      xpic 260,206,86,10,0,341,306
+      xpic 260,249,86,10,86,341,306
+    }
+    if(fxs2==0)
+    {
+      xpic 244,206,16,13,432,1447,305
+      xpic 346,206,14,13,465,1461,305
+      xpic 244,246,16,13,448,1447,305
+      xpic 346,246,14,13,264,1475,305
+      xpic 349,219,11,27,294,646,304
+      xpic 244,219,13,27,455,423,304
+      xpic 260,206,86,10,258,331,306
+      xpic 260,249,86,10,344,331,306
+    }
+  }
+  fxs2=1
+  if(lnkP25.txt=="")
+  {
+    fxs2=0
+  }
+  if(lnkP25.txt=="Listening")
+  {
+    fxs2=0
+  }
+  if(lnkP25.txt=="1 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkP25.txt=="2 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkP25.txt=="Waiting")
+  {
+    fxs2=0
+  }
+  if(fxs2!=still3.val)
+  {
+    still3.val=fxs2
+    if(fxs2==1)
+    {
+      xpic 360,206,14,13,334,1475,305
+      xpic 460,206,16,13,312,1461,305
+      xpic 360,246,14,13,348,1475,305
+      xpic 460,246,16,13,328,1461,305
+      xpic 463,219,13,27,207,646,304
+      xpic 360,219,11,27,327,646,304
+      xpic 374,206,86,10,344,341,306
+      xpic 374,249,86,10,0,351,306
+    }
+    if(fxs2==0)
+    {
+      xpic 360,206,14,13,306,1475,305
+      xpic 460,206,16,13,280,1461,305
+      xpic 360,246,14,13,320,1475,305
+      xpic 460,246,16,13,296,1461,305
+      xpic 463,219,13,27,467,591,304
+      xpic 360,219,11,27,316,646,304
+      xpic 374,206,86,10,172,341,306
+      xpic 374,249,86,10,258,341,306
+    }
+  }
+  fxs2=1
+  if(lnkNXDN.txt=="")
+  {
+    fxs2=0
+  }
+  if(lnkNXDN.txt=="Listening")
+  {
+    fxs2=0
+  }
+  if(lnkNXDN.txt=="1 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkNXDN.txt=="2 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkNXDN.txt=="Waiting")
+  {
+    fxs2=0
+  }
+  if(fxs2!=still4.val)
+  {
+    still4.val=fxs2
+    if(fxs2==1)
+    {
+      xpic 244,260,16,13,360,1461,305
+      xpic 308,260,14,13,376,1475,305
+      xpic 244,300,16,16,456,708,305
+      xpic 308,300,14,16,466,436,305
+      xpic 311,273,11,27,349,646,304
+      xpic 244,273,13,27,233,646,304
+      xpic 260,260,48,10,430,331,306
+      xpic 260,303,48,13,264,1419,305
+    }
+    if(fxs2==0)
+    {
+      xpic 244,260,16,13,344,1461,305
+      xpic 308,260,14,13,362,1475,305
+      xpic 244,300,16,16,440,708,305
+      xpic 308,300,14,16,466,420,305
+      xpic 311,273,11,27,338,646,304
+      xpic 244,273,13,27,220,646,304
+      xpic 260,260,48,10,406,311,306
+      xpic 260,303,48,13,428,1405,305
+    }
+  }
+  fxs2=1
+  if(lnkM17.txt=="")
+  {
+    fxs2=0
+  }
+  if(lnkM17.txt=="Listening")
+  {
+    fxs2=0
+  }
+  if(lnkM17.txt=="1 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkM17.txt=="2 Listening")
+  {
+    fxs2=0
+  }
+  if(lnkM17.txt=="Waiting")
+  {
+    fxs2=0
+  }
+  if(fxs2!=still5.val)
+  {
+    still5.val=fxs2
+    if(fxs2==1)
+    {
+      xpic 398,260,14,13,432,1475,305
+      xpic 460,260,16,13,392,1461,305
+      xpic 398,300,14,16,466,500,305
+      xpic 460,300,16,16,16,724,305
+      xpic 463,273,13,27,259,646,304
+      xpic 398,273,11,27,393,646,304
+      xpic 412,260,48,10,124,361,306
+      xpic 412,303,48,13,408,1419,305
+    }
+    if(fxs2==0)
+    {
+      xpic 398,260,14,13,418,1475,305
+      xpic 460,260,16,13,376,1461,305
+      xpic 398,300,14,16,466,484,305
+      xpic 460,300,16,16,0,724,305
+      xpic 463,273,13,27,246,646,304
+      xpic 398,273,11,27,382,646,304
+      xpic 412,260,48,10,76,361,306
+      xpic 412,303,48,13,360,1419,305
+    }
+  }
+  neonstep.val=fxs0%22
+  neonglow.val=0
+  if(neonstep.val>=2)
+  {
+    neonglow.val=1
+  }
+  if(neonstep.val>=4)
+  {
+    neonglow.val=2
+  }
+  if(neonstep.val>=6)
+  {
+    neonglow.val=3
+  }
+  if(neonstep.val>=11)
+  {
+    neonglow.val=2
+  }
+  if(neonstep.val>=12)
+  {
+    neonglow.val=3
+  }
+  if(neonstep.val>=13)
+  {
+    neonglow.val=2
+  }
+  if(neonstep.val>=15)
+  {
+    neonglow.val=1
+  }
+  if(neonstep.val>=16)
+  {
+    neonglow.val=2
+  }
+  if(neonstep.val>=17)
+  {
+    neonglow.val=1
+  }
+  if(neonstep.val>=19)
+  {
+    neonglow.val=0
+  }
+  if(mqeown.val==0||mqtown.txt!=own.txt)
+  {
+    if(own.txt!=neonlastown.txt)
+    {
+      neonlastown.txt=own.txt
+      xstr 144,3,170,28,57,64851,63684,1,1,3,own.txt
+    }
+  }
+  if(mqeown.val>0&&mqtown.txt==own.txt)
+  {
+    if(mqown.txt!=neonlastown.txt)
+    {
+      neonlastown.txt=mqown.txt
+      xstr 144,3,170,28,57,64851,63684,0,1,3,mqown.txt
+    }
+  }
+  if(mqerxf.val==0||mqtrxf.txt!=rxf.txt)
+  {
+    if(rxf.txt!=neonlastrxf.txt)
+    {
+      neonlastrxf.txt=rxf.txt
+      xstr 6,77,180,41,56,47063,9992,1,1,3,rxf.txt
+    }
+  }
+  if(mqerxf.val>0&&mqtrxf.txt==rxf.txt)
+  {
+    if(mqrxf.txt!=neonlastrxf.txt)
+    {
+      neonlastrxf.txt=mqrxf.txt
+      xstr 6,77,180,41,56,47063,9992,0,1,3,mqrxf.txt
+    }
+  }
+  if(mqexf.val==0||mqtxf.txt!=txf.txt)
+  {
+    if(txf.txt!=neonlastxf.txt)
+    {
+      neonlastxf.txt=txf.txt
+      xstr 294,77,180,41,56,64917,63878,1,1,3,txf.txt
+    }
+  }
+  if(mqexf.val>0&&mqtxf.txt==txf.txt)
+  {
+    if(mqxf.txt!=neonlastxf.txt)
+    {
+      neonlastxf.txt=mqxf.txt
+      xstr 294,77,180,41,56,64917,63878,0,1,3,mqxf.txt
+    }
+  }
+  if(mqelc1.val==0||mqtlc1.txt!=lc1.txt)
+  {
+    if(lc1.txt!=neonlastlc1.txt)
+    {
+      neonlastlc1.txt=lc1.txt
+      xstr 9,148,222,26,62,47063,9992,1,1,3,lc1.txt
+    }
+    neonfont.val=neonglow.val+58
+    if(lc1.font!=neonfont.val)
+    {
+      lc1.font=neonfont.val
+      xstr 9,148,222,26,62,47063,9992,1,1,3,lc1.txt
+    }
+  }
+  if(mqelc1.val>0&&mqtlc1.txt==lc1.txt)
+  {
+    if(mqlc1.txt!=neonlastlc1.txt)
+    {
+      neonlastlc1.txt=mqlc1.txt
+      xstr 9,148,222,26,62,47063,9992,0,1,3,mqlc1.txt
+    }
+    neonfont.val=neonglow.val+58
+    if(mqlc1.font!=neonfont.val)
+    {
+      mqlc1.font=neonfont.val
+      xstr 9,148,222,26,62,47063,9992,0,1,3,mqlc1.txt
+    }
+  }
+
+on goDStar.up:
+  page SelDStar
+
+on goDMR.up:
+  page SelDMR
+
+on goYSF.up:
+  page SelYSF
+
+on goP25.up:
+  page SelP25
+
+on goNXDN.up:
+  page SelNXDN
+
+on goM17.up:
+  page SelM17
+
+on b0.down:
+  stayed.val=0
+  ans.txt="UNLINKING..."
+  said.txt=ans.txt
+  asked.val=100
+  printh 2A F1
+  print "sudo neon-ultra tap unlink current"
+  printh FF FF FF

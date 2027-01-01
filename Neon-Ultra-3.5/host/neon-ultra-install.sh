@@ -8,6 +8,9 @@
 # starts it.  Settings that are there already stay as they are.  It does not touch any settings of the hotspot itself, so
 # what is left for you, letting the screen start commands, is step 4 in INSTALL.md; this says so at the end.
 #
+# One thing follows what the hotspot runs: WPSD Palisade keeps its system on UTC, so there the helper sets the system to the
+# time zone of the dashboard, now and after every start.  On Pi-Star the system has it already.  See "Time zone" in INSTALL.md.
+#
 # --root DIR is for the tests: everything goes below that folder, and nothing is started.
 set -eu
 

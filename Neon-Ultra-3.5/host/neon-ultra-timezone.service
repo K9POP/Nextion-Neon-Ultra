@@ -1,4 +1,5 @@
 # Tells the clock of Neon-Ultra the time zone, see "Time zone" in INSTALL.md.  neon-ultra-timezone.timer starts it.
+# On WPSD Palisade it also sets the system to the time zone of the dashboard, so it must run as root, as it does here.
 # Its place is /etc/systemd/system/neon-ultra-timezone.service.
 
 [Unit]

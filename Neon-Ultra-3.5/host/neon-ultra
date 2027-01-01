@@ -22,7 +22,8 @@
                                       Then it writes what `timezone` does as well
   neon-ultra timezone                 tell the clock of the screen how far local time is from UTC now, and what it is called,
                                       once; --loop 30: every 30 seconds, in the background, so that the change to daylight
-                                      saving time is on the screen within a minute
+                                      saving time is on the screen within a minute.  On WPSD Palisade, which keeps the system
+                                      on UTC, it first sets the system to the time zone of the dashboard
 
 Reflectors are linked by the dashboard of WPSD: POST /api/v1/manage/<mode>/link.  Pi-Star has no such thing, nor
 has an old WPSD: there the gateways are told, on their ports for remote commands, and D-Star by remotecontrold.
@@ -122,6 +123,10 @@ ABBR_ROOM = 6
 # The driver of the screen that came with WPSD 2026.12, its settings; they are only read.  UTC is what it does without a line.
 DISPLAY = "/opt/wpsd/etc/config/MMDVM-Display.ini"
 DISPLAY_UTC = "1"
+# Where a hotspot has its time zone.  On Pi-Star and the classic WPSD the dashboard sets the system to it, and /etc/timezone has its
+# name.  WPSD Palisade keeps the system on UTC and puts it back to that at every start: the zone of its dashboard is in CLOCK_ENV.
+TIMEZONE, LOCALTIME, CLOCK_ENV = "/etc/timezone", "/etc/localtime", "/opt/wpsd/etc/config/clock.env"
+ZONE_TOOL = ("/usr/bin/timedatectl", "/bin/timedatectl")
 END = b"\xff\xff\xff"           # of every command to the screen, and from it
 BUDGET = 15                     # seconds for a command: the screen gives up after 20
 CONFIRM = 6                     # of these, for the link to come up
@@ -1045,6 +1050,8 @@ def host(options, words):
     end = time.monotonic() + (boot or 0)
     while True:
         settings = settings_for(options)
+        if boot is not None:                    # even if the screen has no port yet: its driver is about to start
+            set_zone(settings)
         name = host_name(settings)
         if name and name != before:
             print(name, flush=True)
@@ -1080,6 +1087,73 @@ def local_now():
     return datetime.datetime.now().astimezone()
 
 
+def zone_rules(name):
+    """What the file of a time zone says; None if there is no zone of that name, or if it does not even look like one."""
+    if not re.fullmatch(r"[A-Za-z][\w+-]*(/[\w+-]+)*", name, re.ASCII):
+        return None
+    try:
+        with open(f"{ZONES}/{name}", "rb") as fh:
+            rules = fh.read()
+    except OSError:                             # so is America, which is a folder
+        return None
+    return rules if rules.startswith(b"TZif") else None
+
+
+def dashboard_zone(settings):
+    """The time zone on the dashboard of WPSD Palisade, from the line TZ=America/Denver in CLOCK_ENV; "" on every other hotspot,
+    and if there is no such line or no such zone."""
+    try:
+        if marked(settings) in (PISTAR, PISTAR_OS):
+            return ""
+    except Problem:                             # a mistake in [host] Kind; then the file alone decides
+        pass
+    try:
+        with open(settings.path(CLOCK_ENV), encoding="utf-8", errors="replace") as fh:
+            found = re.findall(r"""^[ \t]*(?:export[ \t]+)?TZ=(["']?)(.*?)\1[ \t]*$""", fh.read(), re.M)
+    except OSError:
+        return ""
+    return found[-1][1] if found and zone_rules(found[-1][1]) else ""       # the last one counts, as for a shell
+
+
+def system_has(settings, zone):
+    """Whether the system is set to this time zone.  /etc/localtime may be a link, a copy, or go by another name of the same zone,
+    so what counts is what it says."""
+    try:
+        with open(settings.path(LOCALTIME), "rb") as fh:
+            return fh.read() == zone_rules(zone)
+    except OSError:
+        return False
+
+
+not_set = ""                                    # why the system did not take the time zone, so that the log has it once
+
+
+def set_zone(settings):
+    """WPSD Palisade: set the system to the time zone of the dashboard, if it has another one.  Then the clock of the driver of the
+    screen, our offset and abbreviation, and the order of the date are all local.  WPSD undoes it at every start, so this is part
+    of every round.  On other hotspots, and if it does not work, everything stays as it is."""
+    global not_set
+    zone = dashboard_zone(settings)
+    if not zone or system_has(settings, zone):
+        return
+    if settings.dry:
+        log(f"time zone: set the system to {zone} (WPSD's clock.env) (dry run, not done)")
+        return
+    tool = next((path for path in map(settings.path, ZONE_TOOL) if os.path.exists(path)), settings.path(ZONE_TOOL[0]))
+    try:
+        done = subprocess.run([tool, "--no-ask-password", "set-timezone", zone], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, timeout=settings.left(10), check=False)
+        why = " ".join(done.stdout.decode("utf-8", "replace").split())[:200] or f"timedatectl ended with {done.returncode}"
+    except (OSError, subprocess.SubprocessError) as error:
+        why = str(error)
+    if system_has(settings, zone):
+        log(f"time zone: set the system to {zone} (WPSD's clock.env)")
+        why = ""
+    elif why != not_set:
+        log(f"time zone: cannot set the system to {zone} (WPSD's clock.env): {why}", syslog.LOG_WARNING)
+    not_set = why
+
+
 def clock_settings(settings):
     """How the driver of the screen writes the clock: whether as UTC, and the format of its date.  MMDVM-Display if its settings
     are there, or else MMDVMHost, which writes local time if it is not told otherwise."""
@@ -1110,15 +1184,16 @@ US_ZONES = {
 
 
 def hotspot_american(settings):
-    """Whether the hotspot stands in the USA: its time zone says so.  /etc/timezone, or else where /etc/localtime points."""
-    name = ""
+    """Whether the hotspot stands in the USA: its time zone says so.  On WPSD Palisade that of the dashboard, which may have left an
+    old /etc/timezone behind; elsewhere /etc/timezone, or else where /etc/localtime points."""
+    name = dashboard_zone(settings)
     try:
-        with open(settings.path("/etc/timezone"), encoding="ascii", errors="replace") as fh:
-            name = fh.readline().strip()
+        with open(settings.path(TIMEZONE), encoding="ascii", errors="replace") as fh:
+            name = name or fh.readline().strip()
     except OSError:
         pass
     if not name:
-        link = os.path.realpath(settings.path("/etc/localtime"))
+        link = os.path.realpath(settings.path(LOCALTIME))
         name = link.split("/zoneinfo/", 1)[1] if "/zoneinfo/" in link else ""
     return name in US_ZONES
 
@@ -1144,6 +1219,7 @@ def date_order(form, settings=None):
 def show_timezone(settings, quiet=True):
     """Write the time zone into the variables of the clock.  The abbreviation comes last: with it the panel knows the rest is
     there.  Returns what to log."""
+    set_zone(settings)
     now, (is_utc, form) = local_now(), clock_settings(settings)
     minutes, name = int(now.utcoffset().total_seconds()) // 60, now.tzname()
     for what, value in (("off", minutes), ("source", IS_UTC if is_utc else IS_LOCAL), ("order", date_order(form, settings))):
@@ -2237,7 +2313,9 @@ def check(settings):
     except Problem as problem:
         line("map of a caller", f"NONE, {problem}")
     now, (is_utc, form) = local_now(), clock_settings(settings)
-    line("time zone", f"{now.tzname()}, {int(now.utcoffset().total_seconds()) // 60:+d} minutes from UTC")
+    zone = dashboard_zone(settings)
+    line("time zone", f"{now.tzname()}, {int(now.utcoffset().total_seconds()) // 60:+d} minutes from UTC"
+         + ("" if not zone or system_has(settings, zone) else f"; NOT YET {zone} as on the dashboard, `neon-ultra timezone` sets it"))
     line("clock", f"the driver writes {'UTC' if is_utc else 'local time'}, the date as "
          + {**{number: name for name, number in ORDERS.items()}, 0: "NOT KNOWN"}[date_order(form, settings)])
     try:                                        # its start page, which links and unlinks nothing

@@ -37,8 +37,10 @@ again with the files that came with it. Otherwise the map of a caller says `NO A
 Dashboard → Configuration:
 - Display = **Nextion**, Nextion port `/dev/ttyNextionDriver`, layout **ON7LDS L3**
   (`ScreenLayout=3`), NextionDriver **Enable=1**, Port=modem, SendFrameType=1.
-- Callsign, DMR ID, frequencies, latitude/longitude (needed for the globe screen),
-  time zone.
+- Callsign, DMR ID, frequencies, latitude/longitude (needed for the globe screen).
+- **Time zone**: on the dashboard under Preferences → Time. WPSD Palisade keeps the system clock of the
+  hotspot on UTC; the helper of step 3 sets it to the zone you chose here, now and after every start,
+  or the screen would show UTC twice.
 - WPSD will ask for its dashboard login: put it in `/etc/neon-ultra.conf`, section
   `[api]`, `User=` and `Password=` if the screen says `LOGIN REFUSED` (the script tells
   you again at the end).
@@ -46,7 +48,8 @@ Dashboard → Configuration:
 ### Pi-Star 4.x
 Dashboard → Configuration (`http://<hotspot>/admin/configure.php`):
 - Controller Software **MMDVMHost**, Controller Mode **Duplex Repeater** (for a duplex
-  hat) — callsign, DMR ID, RX / TX frequency, latitude, longitude, town, country, time zone.
+  hat) — callsign, DMR ID, RX / TX frequency, latitude, longitude, town, country, time zone. Pi-Star sets
+  the system clock to that time zone by itself; the helper only reads it.
 - Modem (hardware) page: **your modem** from the list (for an MMDVM_HS Duplex Hat:
   `MMDVM_HS_Duplex_Hat (DB9MAT, DF2ET & DO7EN) for Pi (GPIO)`) — if you skip this the
   hotspot may hear nothing at all.
@@ -57,7 +60,7 @@ Dashboard → Configuration (`http://<hotspot>/admin/configure.php`):
 - **Enable the modes you use** (D-Star, DMR, YSF, …). A fresh Pi-Star has every mode off:
   keying up then gives nothing and no LEDs.
 - D-Star: the module letter must match your radio: `[D-Star] Module=H` and
-  `ircddbgateway` `repeaterBand1=H` if your Icom sends `K9POP H`. The dashboard has the
+  `ircddbgateway` `repeaterBand1=H` if your Icom sends `N0CALL H`. The dashboard has the
   module setting.
 - Pi-Star 4.3.7's stock MMDVMHost has **no M17** (the dashboard toggle does nothing). M17
   needs the M17-Project MMDVMHost v1.0 fork built and put over `/usr/local/bin/MMDVMHost`.
@@ -125,6 +128,7 @@ On the screen: the boot page says `Detecting MMDVM…` then the host name; Info 
 | the callsign area is empty on Pi-Star | Nextion Display Type must be **ON7LDS L3**. |
 | keying up shows nothing | enable that mode; check the D-Star module letter; check the modem hardware is selected. |
 | Pi-Star: the M17 link drops ~20 s after linking | Pi-Star ships `/etc/m17gateway` `[Network]` `HangTime=20` (seconds of inactivity before auto-unlink). Set `HangTime=0` and `sudo systemctl restart m17gateway` (remount `/` read-write first on Pi-Star). |
+| local time and UTC are the same | WPSD Palisade: choose your time zone on the dashboard, Preferences → Time. The helper takes it over within a minute; `journalctl -t neon-ultra` says `time zone: set the system to …`, or why it could not. |
 | last callers show no name / country / flag | WPSD Palisade and Pi-Star need the helper of this release; names on Pi-Star come from HamDB (needs internet). |
 | `SET YOUR LOCATION` on the map of a caller | latitude and longitude are missing in the hotspot's settings (step 2). |
 | `UPDATE HELPER`, `NO MAPS`, or `NO ANSWER` only on the map of a caller | the helper does not fit the theme on the screen, or is older than the map: run step 3 again with the files that came with the `.tft`. |
