@@ -74,8 +74,10 @@ ls
 bash k9pop-nextion-helper.sh 192.168.x.x        # the hotspot's IP address
 ```
 
-It asks `Does the hotspot still have the default SSH password (raspberry)? [Y/n]` — press Enter
-for a fresh Pi-Star; on WPSD answer `n` and type the password you set (hidden). Then it does
+It first asks for the **SSH login name on the hotspot** — press Enter to keep `pi-star` (Pi-Star);
+on WPSD type `wpsd` (or the username you chose). Then it asks `Does the hotspot still have
+the default SSH password (raspberry)? [Y/n]` — press Enter for a fresh Pi-Star; on WPSD answer
+`n` and type the password you set (hidden). Then it does
 everything: copies the helper files to the hotspot, runs the installer with sudo, installs the
 WPSD taps service and prints the check. Another SSH login name than `pi-star`:
 `K9POP_USER=myuser bash k9pop-nextion-helper.sh 192.168.x.x`. If it says "Could not log in",
@@ -92,6 +94,7 @@ check the address and the password — nothing was changed.
 ```
 powershell -ExecutionPolicy Bypass -File .\k9pop-nextion-helper.ps1
 Hotspot IP address: 192.168.x.x
+SSH login name on the hotspot [pi-star]: wpsd
 ```
 
 (Or with the address on the command line:

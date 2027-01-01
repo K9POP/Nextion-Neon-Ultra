@@ -54,14 +54,22 @@ case "$IP" in
         esac ;;
 esac
 
-USERID="${K9POP_USER:-pi-star}"
+USERID="${K9POP_USER:-}"
+if [ -z "$USERID" ]; then
+    printf 'SSH login name on the hotspot [pi-star]: '
+    read -r USERID || USERID=""
+    [ -n "$USERID" ] || USERID=pi-star
+fi
 
 # ---- the SSH password -----------------------------------------------------
-# Pi-Star's default is raspberry.  WPSD makes you change it at first setup.
+# Pi-Star's default is pi-star / raspberry.  WPSD makes you change both at first setup.
 SSHPW="${K9POP_PASSWORD:-}"
 if [ -z "$SSHPW" ]; then
-    printf 'Does the hotspot still have the default SSH password (raspberry)? [Y/n] '
-    read -r answer || answer=""
+    answer=n
+    if [ "$USERID" = pi-star ]; then
+        printf 'Does the hotspot still have the default SSH password (raspberry)? [Y/n] '
+        read -r answer || answer=""
+    fi
     case "$answer" in
         [nN]*)
             printf 'SSH password for %s@%s: ' "$USERID" "$IP"

@@ -33,7 +33,10 @@ if (-not $ip) { $ip = Read-Host 'Hotspot IP address' }
 if (-not $ip) { Write-Host 'No hotspot IP address given.'; exit 1 }
 
 $user = $env:K9POP_USER
-if (-not $user) { $user = 'pi-star' }
+if (-not $user) {
+    $user = Read-Host 'SSH login name on the hotspot [pi-star]'
+    if (-not $user) { $user = 'pi-star' }
+}
 
 Write-Host "Connecting to $user@$ip ... (password: raspberry unless you changed it)"
 & ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "$user@$ip" 'echo ok'
