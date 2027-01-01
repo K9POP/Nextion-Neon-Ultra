@@ -1,5 +1,51 @@
 # Neon-Ultra — a Nextion screen theme for WPSD and Pi-Star hotspots
 
+<p align="center">
+  <img alt="NOTICE: K-series (Enhanced) screens ONLY" src="https://img.shields.io/badge/%E2%9A%A0%20NOTICE%20%E2%80%94%20K--SERIES%20%28Enhanced%29%20SCREENS%20ONLY-cc0000?style=for-the-badge&labelColor=7a0000" height="52">
+  <img alt="NOTICE: helper script required" src="https://img.shields.io/badge/%E2%9A%A0%20HELPER%20SCRIPT%20REQUIRED-b34700?style=for-the-badge&labelColor=6e2b00" height="52">
+</p>
+
+## <span style="color:#cc0000">⚠ READ THIS FIRST — two things you need to know</span>
+
+### <span style="color:#cc0000">1. This is for <b>K-series (Enhanced)</b> Nextion screens only</span>
+
+**Supported:** the **K** models only — NX3224K024, NX3224K028, NX4024K032, NX4832K035, NX4827K043,
+NX8048K050, NX8048K070 (the `NX....K...` panels).
+
+**Not supported:** **P-series (Intelligent)** and **E-series** panels (`NX....P...`, `NX....E...`).
+They store pictures compressed, and a test compile for a P-series panel showed
+**"Show Picture Error!"** over the animated neon lights. See
+[POLAND-PICTURE-ERROR.md](POLAND-PICTURE-ERROR.md). A static no-lights variant exists for
+5.0" and 7.0" (`*-nolights.hmi`) — see below.
+
+### <span style="color:#cc0000">2. You must also install the <b>K9POP Nextion Helper</b> on the hotspot</span>
+
+The theme is **two halves**: the `.tft` file on the screen, and the helper script on the
+hotspot. **The screen alone cannot do the touch features** — the hotspot's MMDVM/NextionDriver
+only pushes text and numbers to it.
+
+The helper (`k9pop-nextion-helper.sh` + `neon-ultra-install.sh`, in the `host/` folder of your
+size) installs the small `neon-ultra` program and its services on your **WPSD or Pi-Star 4.x**
+hotspot. It is what makes the screen able to:
+
+- **link and unlink reflectors / talkgroups by touch** — the screen sends the command and the helper carries it out,
+- show the **Last Callers** names, country and flag,
+- show your **local time** (WPSD Palisade keeps the system clock on UTC),
+- look up the **caller's map** (your callsign, their grid, the distance).
+
+**Without the helper:** the selector and Unlink buttons answer `NO ANSWER`, Last Callers stays
+empty, the clock shows UTC, the map says `NO MAPS`. Install steps (Linux, macOS, WSL, Windows)
+are under **In short** below.
+
+### What Neon-Ultra is
+
+A **neon-lit touch theme for MMDVM digital hotspots** (WPSD and Pi-Star): a home page with RX/TX
+and the digital-mode tiles, a page per mode (DMR, D-Star, YSF, P25, NXDN, POCSAG, M17), reflector
+and talkgroup selectors you can tap, a Last Callers list, an Info page, and a caller map with a
+neon arc — in seven screen sizes (2.4" to 7.0").
+
+---
+
 A neon-lit Nextion theme for MMDVM digital hotspots: touch the screen to link and unlink
 reflectors, see the last callers with name, country and flag, tap a caller and see where
 they are — a map (or the globe) with a neon arc and the distance of the QSO.
