@@ -54,6 +54,9 @@ sizes have their own `previews/`).
 
 ### Install the helper — Linux, macOS, WSL
 
+All of these commands run on **your own computer** (Linux, macOS or WSL), not on the hotspot —
+the helper and the `ssh pi-star@…` lines connect to the hotspot from there.
+
 ```
 # 1. Get the files: on this page press Code -> Download ZIP, then in a terminal:
 cd ~/Downloads
