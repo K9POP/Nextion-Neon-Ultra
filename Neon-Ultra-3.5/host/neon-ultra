@@ -1,0 +1,2311 @@
+#!/usr/bin/env python3
+"""neon-ultra: lets the screen of the Neon-Ultra theme link and unlink reflectors.  It runs on the hotspot.
+
+  neon-ultra link dstar REF030 C      link; the others: ysf YSF12345, ysf FCS00290 08 (with a DG-ID),
+                                      p25 10200, nxdn 65000, m17 M17-M17 C, dmr BM 3100 2 (slot 2)
+  neon-ultra unlink dstar             unlink; DMR needs the talkgroup as well: unlink dmr BM 3100 2
+  neon-ultra unlink all               unlink every mode that is linked, but for DMR
+  neon-ultra status dstar             what is linked
+  neon-ultra tap link dstar REF030 C  the same, as the screen asks for it: comes back at once, works in the
+                                      background, and writes the answer on the screen
+  neon-ultra say HELLO                a text on the home page of the screen, to test the way to it
+  neon-ultra check                    what it has found on this hotspot; changes nothing
+  neon-ultra proxy                    stand between the screen and its driver, see INSTALL.md
+  neon-ultra lastheard                write the last callers on the screen, once; --loop 30: every 30 seconds, in the
+                                      background; --limit 20: how many entries to ask the dashboard for
+  neon-ultra caller 2 N0CALL          what a tap on the second row of Last Callers does, in words: where the caller is and how far
+                                      away; without the callsign it is whoever is in that row now
+  neon-ultra linked                   tell the home page which modes are linked, once: a light circles on their tiles;
+                                      --loop 30: every 30 seconds, in the background.  It writes the name of `host` as well
+  neon-ultra host                     find out what the hotspot runs, WPSD, WPSD Palisade, Pi-Star or Pi-Star OS, and write
+                                      it on the boot page and on Info; --boot 120: keep at it for so long after the start.
+                                      Then it writes what `timezone` does as well
+  neon-ultra timezone                 tell the clock of the screen how far local time is from UTC now, and what it is called,
+                                      once; --loop 30: every 30 seconds, in the background, so that the change to daylight
+                                      saving time is on the screen within a minute
+
+Reflectors are linked by the dashboard of WPSD: POST /api/v1/manage/<mode>/link.  Pi-Star has no such thing, nor
+has an old WPSD: there the gateways are told, on their ports for remote commands, and D-Star by remotecontrold.
+What is linked it asks the gateway of the mode, or reads in its log.  DMR has no reflectors: on BrandMeister a link is a static talkgroup,
+for other networks the answer is which talkgroup to key up.
+
+Callsign, IDs, ports and keys are not in here.  They come from the settings of the hotspot, and
+/etc/neon-ultra.conf can say what those do not, see the example.  It needs Python 3.7, nothing else.
+"""
+import argparse
+import base64
+import calendar
+import collections
+import configparser
+import datetime
+import fcntl
+import glob
+import http.client
+import http.cookiejar
+import ipaddress
+import itertools
+import json
+import locale
+import math
+import os
+import re
+import select
+import shutil
+import signal
+import socket
+import ssl
+import subprocess
+import sys
+import syslog
+import termios
+import time
+import traceback
+import tty
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+
+CONFIG = "/etc/neon-ultra.conf"
+MMDVMHOST, DMRGATEWAY = "/etc/mmdvmhost", "/etc/dmrgateway"
+WPSD_HOST = "/opt/wpsd/etc/config/MMDVM-Host.ini"       # the same settings on a WPSD since 2026.12; only read
+LOGS = "/var/log/pi-star"
+NAMES = {"dstar": "D-STAR", "ysf": "YSF", "p25": "P25", "nxdn": "NXDN", "m17": "M17", "dmr": "DMR"}
+REFLECTORS = ("dstar", "ysf", "p25", "nxdn", "m17")     # modes the dashboard can link
+SECTIONS = {"dstar": "D-Star", "ysf": "System Fusion", "p25": "P25", "nxdn": "NXDN", "m17": "M17", "dmr": "DMR"}
+# What may follow a mode in a command.  Nothing else gets through: the words come in over a serial line.
+FORMS = {
+    "dstar": r"(?P<to>(?P<type>REF|XRF|DCS|XLX)(?P<number>[0-9]{3})) (?P<module>[A-Z])",
+    "ysf": r"(?P<to>(?P<type>YSF|FCS)(?P<number>[0-9]{5}))( (?P<dgid>[0-9]{2}))?",
+    "p25": r"(?P<to>(?P<number>[0-9]{1,5}))",
+    "nxdn": r"(?P<to>(?P<number>[0-9]{1,5}))",
+    "m17": r"(?P<to>(?P<type>M17-|URF)(?P<number>[A-Z0-9]{3})) (?P<module>[A-Z])",
+    "dmr": r"(?P<type>BM|TGIF|DMR\+) (?P<to>(?P<number>[0-9]{1,7})) (?P<slot>[12])"}
+HIGHEST = {"p25": 65535, "nxdn": 65519, "dmr": 9999999}         # talkgroups; 0 is none
+# What the dashboard gets.  A value that comes out empty is left out, but for `to`: empty, it means unlink.
+BODIES = {"dstar": '{"to": "{to}", "module": "{module}"}', "m17": '{"to": "{to}", "module": "{module}"}',
+          "ysf": '{"to": "{to}", "dgid": "{dgid}"}', "p25": '{"to": "{to}"}', "nxdn": '{"to": "{to}"}'}
+# Gateways that say what they are linked to: their settings, their port for that, and how their logs begin.
+GATEWAYS = {"ysf": ("/etc/ysfgateway", 6073, "YSFGateway"), "p25": ("/etc/p25gateway", 6074, "P25Gateway"),
+            "nxdn": ("/etc/nxdngateway", 6075, "NXDNGateway"), "m17": ("/etc/m17gateway", 6076, "M17Gateway")}
+YSF_ROOMS = "/usr/local/etc/YSFHosts.txt"
+# The same gateways, told what to link: (link, unlink), as the dashboard of Pi-Star does it.  They do not answer.
+REMOTE = {"ysf": ("Link{type} {number}", "UnLink"), "p25": ("TalkGroup {to}", "TalkGroup 9999"),
+          "nxdn": ("TalkGroup {to}", "TalkGroup unlink"), "m17": ("Reflector {to} {module}", "Reflector unlink")}
+DSTAR_SETTINGS, DSTAR_TOOL = "/etc/ircddbgateway", ("/usr/local/bin/remotecontrold", "/usr/bin/remotecontrold")
+
+# What the hotspot runs: the names for the screen, the same as in tools/fb2_host.py, and the files each leaves.
+HOSTS = PALISADE, WPSD, PISTAR, PISTAR_OS = "WPSD Palisade", "WPSD", "Pi-Star", "Pi-Star OS"
+# In this order: a WPSD that was a Pi-Star once may have the file of that too.  Since 2026.12 a WPSD has only wpsd-os-release.
+MARKS = ((PISTAR_OS, ("/etc/pistar-os-release",)),
+         (WPSD, ("/etc/wpsd-os-release", "/etc/WPSD-release", "/usr/local/sbin/wpsd-version")),
+         (PISTAR, ("/etc/pistar-release",)))
+HOST_PAGE_FIELD, HOST_ROOM = "WPSD.host", 20    # the boot page, which has this name whatever the hotspot runs
+BOOT_PAUSE = 3                  # seconds between two rounds of `host --boot`
+
+# Fields of the screen the answers go to, and how much they hold; the same as in tools/fb2_select.py.
+PAGES = {"dstar": "SelDStar", "ysf": "SelYSF", "p25": "SelP25", "nxdn": "SelNXDN", "m17": "SelM17", "dmr": "SelDMR"}
+FIELD, ROOM = "now", 20
+HOME_FIELD, HOME_ROOM = "MMDVM.ans", 16
+HOME_MODES = ("all", "current", "caller")      # what `unlink` takes besides a mode: the answer goes there
+NOT_LINKED = "NOT LINKED"
+# Hidden fields of the home page: LINKED in that of a mode lets the light circle on its tile, nothing in it stops it.
+LINK_FIELDS, LINKED = {mode: "MMDVM.lnk" + page[3:] for mode, page in PAGES.items()}, "ON"
+DMR_ROUNDS = 10                 # BrandMeister is asked every tenth round of `linked --loop` only: it is not on the hotspot
+LINKED_PID = "/run/neon-ultra-linked.pid"
+TIMEZONE_PID = "/run/neon-ultra-timezone.pid"
+# Variables of the clock, on the home page and global; the same as HELPER in fb2_clock.py, the test compares them.
+CLOCK_FIELDS = {"off": "MMDVM.tz_off", "source": "MMDVM.tz_src", "order": "MMDVM.tz_ord", "abbr": "MMDVM.tz_abbr"}
+IS_LOCAL, IS_UTC = 1, 2         # values of tz_src: what the driver of the screen writes
+ORDERS = {"mdy": 1, "dmy": 2, "ymd": 3}         # and of tz_ord; 0: not known
+ABBR_ROOM = 6
+# The driver of the screen that came with WPSD 2026.12, its settings; they are only read.  UTC is what it does without a line.
+DISPLAY = "/opt/wpsd/etc/config/MMDVM-Display.ini"
+DISPLAY_UTC = "1"
+END = b"\xff\xff\xff"           # of every command to the screen, and from it
+BUDGET = 15                     # seconds for a command: the screen gives up after 20
+CONFIRM = 6                     # of these, for the link to come up
+
+# The last callers.  What there is to show, and how much of it; `route` is mode and target in one.
+ROOMS = {"call": 14, "name": 22, "age": 12, "mode": 8, "target": 20, "route": 44, "country": 16, "state": 26}
+# The fields it goes to, {i} is the row: the page Comms of LCARS Ultra.  [lastheard] in the settings names others.
+FIELDS = {"call": "c{i}", "age": "a{i}", "route": "m{i}", "country": "k{i}", "state": "s{i}", "flag": "f{i}"}
+ROWS = 4
+# The letters besides ASCII that the fonts of Neon-Ultra have, CHARSET in tools/fb2_fonts.py, for a name.  The others stay in
+# ASCII: they have no such letters, and the screens of other themes would show them wrong.
+LETTERS = "\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017e\u0218-\u021b"
+PAUSE = 0.03                    # seconds between two fields, so that the host gets a word in
+LASTHEARD_PID = "/run/neon-ultra-lastheard.pid"
+NO_FLAG = 19                    # picture-0019, the blank one
+# The flags: the number of the picture, the same in the themes of all sizes, the ISO code of the country, or of the part of one,
+# and its names as registries write them.
+FLAG_LIST = """
+20 AF AFGHANISTAN; 21 AX ALAND ISLANDS; 22 US-AK ALASKA; 23 AL ALBANIA; 24 DZ ALGERIA; 25 AD ANDORRA; 26 AO ANGOLA; 27 AQ
+ANTARCTICA; 29 AG ANTIGUA AND BARBUDA, ANTIGUA BARBUDA; 30 AE UNITED ARAB EMIRATES, ARAB EMIRATES; 31 AR ARGENTINA,
+ARGENTINA REPUBLIC; 32 AM ARMENIA; 33 AW ARUBA; 35 AU AUSTRALIA; 36 AT AUSTRIA; 37 AZ AZERBAIJAN; 38 PT-20 AZORES; 39 BS
+BAHAMAS; 40 BH BAHRAIN; 41 ES-IB BALEARIC ISLANDS; 42 BD BANGLADESH; 43 BB BARBADOS; 44 BY BELARUS; 45 BE BELGIUM; 46 BZ
+BELIZE; 47 BJ BENIN; 48 BM BERMUDA; 49 BT BHUTAN; 50 BO BOLIVIA; 51 BA BOSNIA HERZEGOVINA, BOSNIA AND HERZEGOVINA, BOSNIA
+HERCEGOVINA, BOSNIA AND HERCEGOVINA; 52 BW BOTSWANA; 53 BR BRAZIL; 54 BN BRUNEI, BRUNEI DARUSSALAM; 55 BG BULGARIA; 56 BF
+BURKINA FASO; 57 BI BURUNDI; 58 CM CAMEROON; 59 CA CANADA; 60 ES-CN CANARY ISLANDS; 61 CV CAPE VERDE, CABO VERDE; 62 KY
+CAYMAN ISLANDS; 63 CF CENTRAL AFRICAN REPUBLIC; 65 TD CHAD; 66 CL CHILE; 67 CN CHINA; 69 CO COLOMBIA; 70 KM COMOROS; 71 CG
+CONGO; 72 CK COOK ISLANDS; 73 FR-20R CORSICA; 74 CR COSTA RICA; 75 GR GREECE; 76 HR CROATIA; 77 CU CUBA; 78 CY CYPRUS; 79
+CZ CZECH REPUBLIC, CZECHIA, CZECH REP; 80 DK DENMARK; 81 DJ DJIBOUTI; 82 DM DOMINICA; 84 EC ECUADOR; 85 EG EGYPT; 86 SV EL
+SALVADOR; 87 GB-ENG ENGLAND; 88 GQ EQUATORIAL GUINEA; 89 ER ERITREA; 90 EE ESTONIA; 91 ET ETHIOPIA; 92 FK FALKLAND
+ISLANDS; 93 FO FAROE ISLANDS; 94 FJ FIJI; 95 FI FINLAND; 96 FR FRANCE; 97 GA GABON; 98 EC-W GALAPAGOS ISLANDS; 99 GM
+GAMBIA; 100 GE GEORGIA; 101 DE GERMANY; 102 GH GHANA; 103 GL GREENLAND; 104 GD GRENADA; 105 GT GUATEMALA; 106 GF FRENCH
+GUIANA; 107 GW GUINEA BISSAU; 108 GN GUINEA; 109 GY GUYANA; 110 HT HAITI; 111 US-HI HAWAII; 112 HN HONDURAS; 113 HK HONG
+KONG; 114 HU HUNGARY; 115 IS ICELAND; 116 IN INDIA; 117 ID INDONESIA; 118 IR IRAN; 119 IQ IRAQ; 120 IE IRELAND; 121 IM
+ISLE OF MAN; 122 IL ISRAEL; 123 IT ITALY; 124 CI IVORY COAST, COTE D IVOIRE; 125 JM JAMAICA; 126 JP JAPAN; 127 JO JORDAN;
+128 KH CAMBODIA; 129 KZ KAZAKHSTAN; 130 KE KENYA; 131 KI KIRIBATI; 132 KW KUWAIT; 133 KG KYRGYZSTAN; 134 LA LAOS; 135 LV
+LATVIA; 136 LB LEBANON; 137 LS LESOTHO; 138 LR LIBERIA; 139 LY LIBYA; 140 LI LIECHTENSTEIN; 141 LT LITHUANIA; 142 LU
+LUXEMBOURG; 143 MO MACAU, MACAO; 144 MK NORTH MACEDONIA, MACEDONIA; 145 MG MADAGASCAR; 146 PT-30 MADEIRA; 147 MW MALAWI;
+148 MY MALAYSIA; 149 MV MALDIVES; 150 ML MALI; 151 MT MALTA; 153 MH MARSHALL ISLANDS; 154 MQ MARTINIQUE; 155 MR
+MAURITANIA; 156 MU MAURITIUS; 157 MX MEXICO; 158 FM MICRONESIA; 159 MD MOLDOVA; 160 MC MONACO; 161 MN MONGOLIA; 162 ME
+MONTENEGRO; 163 MS MONTSERRAT; 164 MA MOROCCO; 165 MZ MOZAMBIQUE; 166 MM MYANMAR; 167 NA NAMIBIA; 168 NR NAURU; 169 NP
+NEPAL; 170 NC NEW CALEDONIA; 171 NZ NEW ZEALAND; 172 NI NICARAGUA; 173 NE NIGER; 174 NG NIGERIA; 175 NF NORFOLK ISLAND;
+176 KP NORTH KOREA; 177 NO NORWAY; 178 OM OMAN; 179 PK PAKISTAN; 180 PS PALESTINE; 181 PA PANAMA; 182 PG PAPUA NEW GUINEA;
+183 PY PARAGUAY; 184 PE PERU; 185 PH PHILIPPINES; 186 PN PITCAIRN; 187 PL POLAND; 188 PF FRENCH POLYNESIA; 189 PT
+PORTUGAL; 190 PR PUERTO RICO; 191 QA QATAR; 192 RE REUNION; 193 RO ROMANIA; 194 RU RUSSIA, RUSSIAN FEDERATION; 195 RW
+RWANDA; 197 WS SAMOA; 199 SM SAN MARINO; 200 ST SAO TOME AND PRINCIPE; 201 IT-88 SARDINIA; 202 SA SAUDI ARABIA; 203 GB-SCT
+SCOTLAND; 204 SN SENEGAL; 205 RS SERBIA; 206 SC SEYCHELLES; 207 SL SIERRA LEONE; 208 SG SINGAPORE; 209 SK SLOVAKIA, SLOVAK
+REPUBLIC, SLOVAK REP; 210 SI SLOVENIA; 211 SB SOLOMON ISLANDS; 212 SO SOMALIA; 213 ZA SOUTH AFRICA; 214 KR SOUTH KOREA,
+KOREA, REPUBLIC OF KOREA, KOREA REPUBLIC OF, KOREA S REPUBLIC OF; 215 SS SOUTH SUDAN; 216 ES SPAIN; 217 LK SRI LANKA; 218
+KN SAINT KITTS AND NEVIS; 220 SD SUDAN; 221 SR SURINAME; 222 SZ ESWATINI, SWAZILAND; 223 SE SWEDEN; 224 CH SWITZERLAND;
+225 SY SYRIA; 227 TW TAIWAN; 228 TJ TAJIKISTAN; 229 TZ TANZANIA; 230 TH THAILAND; 231 NL NETHERLANDS; 232 TL EAST TIMOR,
+TIMOR LESTE; 233 TG TOGO; 234 TK TOKELAU; 235 TO TONGA; 236 TT TRINIDAD AND TOBAGO, TRINIDAD TOBAGO; 237 TN TUNISIA; 238
+TR TURKEY, TURKIYE; 239 TM TURKMENISTAN; 240 TV TUVALU; 241 UG UGANDA; 242 UA UKRAINE; 244 GB UNITED KINGDOM, UK, GREAT
+BRITAIN; 245 UY URUGUAY; 246 US USA, UNITED STATES, UNITED STATES OF AMERICA, US; 247 UZ UZBEKISTAN; 248 VU VANUATU; 249
+VA VATICAN; 250 VE VENEZUELA; 251 VN VIETNAM, VIET NAM; 252 VG BRITISH VIRGIN ISLANDS; 253 VI US VIRGIN ISLANDS; 254
+GB-WLS WALES; 257 YE YEMEN; 258 ZM ZAMBIA; 260 ZW ZIMBABWE; 261 BQ BONAIRE; 266 CW CURACAO; 267 DO DOMINICAN REPUBLIC,
+DOMINICAN REP; 274 PW PALAU; 282 LC SAINT LUCIA; 284 GG GUERNSEY; 285 JE JERSEY; 286 GB-NIR NORTHERN IRELAND"""
+COUNTRIES = [(int(number), code, " ".join(name.split())) for number, code, names in re.findall(r"(\d+)\s+(\S+)\s+([^;]+)", FLAG_LIST)
+             for name in names.split(",")]
+FLAGS, ISO_CODES = {name: number for number, _, name in COUNTRIES}, {name: code for _, code, name in COUNTRIES}
+
+
+class Problem(Exception):
+    """It did not work.  say: for the screen, short; why: for the log."""
+
+    def __init__(self, say, why=""):
+        super().__init__(f"{say}: {why}" if why else say)
+        self.say = say
+
+
+verbose = False
+
+
+def log(text, level=syslog.LOG_INFO):
+    """To the log of the system: journalctl -t neon-ultra.  Never a password or a key."""
+    syslog.syslog(level, text)
+    if verbose:
+        print(text, file=sys.stderr)
+
+
+# ---------------------------------------------------------------- settings ----
+class Settings:
+    """Our own settings and those of the hotspot.  root: where its files are, another place in the tests."""
+
+    def __init__(self, path=CONFIG, root="/", dry=False):
+        self.root, self.dry, self.file = root, dry, path
+        self.own = self.ini(path)
+        self.until = time.monotonic() + BUDGET
+
+    def path(self, name):
+        return os.path.join(self.root, name.lstrip("/"))
+
+    def ini(self, name):
+        """A file of settings; an empty one if it is not there."""
+        parser = configparser.RawConfigParser(strict=False, allow_no_value=True, delimiters=("=",))
+        try:
+            with open(self.path(name), encoding="utf-8", errors="replace") as fh:
+                parser.read_file(fh)
+        except FileNotFoundError:
+            pass
+        except (OSError, configparser.Error) as error:
+            log(f"{name}: {error}", syslog.LOG_WARNING)
+        return parser
+
+    def get(self, section, key, default=""):
+        return self.own.get(section, key, fallback=None) or default
+
+    def left(self, most):
+        """Seconds for the next step."""
+        return max(1, min(most, self.until - time.monotonic()))
+
+
+def host_value(ini, section, key):
+    return (ini.get(section, key, fallback="") or "").strip().strip('"')
+
+
+def owner_call(settings):
+    """The callsign of the hotspot, "" if its settings do not say."""
+    calls = (host_value(settings.ini(file), "General", "Callsign").upper() for file in (WPSD_HOST, MMDVMHOST))
+    return next(filter(None, calls), "")
+
+
+def is_on(settings, mode):
+    """Whether the hotspot has a mode and its network switched on; yes if that is not to be found out."""
+    ini = settings.ini(MMDVMHOST)
+    return all(host_value(ini, name, "Enable") != "0" for name in (SECTIONS[mode], SECTIONS[mode] + " Network"))
+
+
+def marked(settings):
+    """What the hotspot runs, by the files it leaves, or by [host] Kind; None if that does not say.  Asks nobody."""
+    kind = settings.get("host", "Kind").strip()
+    if kind:
+        names = {name.lower(): name for name in HOSTS}
+        if kind.lower() not in names:
+            raise Problem("CHECK THE CONF", f"[host] Kind={kind}: not one of {', '.join(HOSTS)}")
+        return names[kind.lower()]
+    return next((name for name, files in MARKS if any(os.path.exists(settings.path(file)) for file in files)), None)
+
+
+# ----------------------------------------------------------------- requests ----
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A POST that is sent elsewhere arrives as a GET there."""
+
+    def redirect_request(self, *_):
+        return None
+
+
+COOKIES = {}                       # dashboard address -> the cookie jar once Palisade has logged us in
+
+
+def request(url, method, body, headers, timeout, jar=None):
+    """Send a request and return the JSON of the answer, None if there is none."""
+    secure, parts = ssl.create_default_context(), urllib.parse.urlsplit(url)
+    address = parts.hostname or ""
+    if "@" in parts.netloc:                     # it would end up in the log
+        raise Problem("CHECK THE CONF", "a login does not go into Url, but into User and Password")
+    try:
+        here = address == "localhost" or ipaddress.ip_address(address).is_loopback
+    except ValueError:
+        here = False
+    if here:                                    # the hotspot itself, whose certificate nobody has signed
+        secure.check_hostname, secure.verify_mode = False, ssl.CERT_NONE
+    handlers = [urllib.request.ProxyHandler({}), NoRedirect, urllib.request.HTTPSHandler(context=secure)]
+    if jar is not None:                           # Palisade answers only to the holder of its cookie
+        handlers.append(urllib.request.HTTPCookieProcessor(jar))
+    opener = urllib.request.build_opener(*handlers)
+    headers = {"Accept": "application/json", "User-Agent": "neon-ultra", **headers}
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        body = json.dumps(body).encode()
+    try:
+        with opener.open(urllib.request.Request(url, body, headers, method=method), timeout=timeout) as reply:
+            text = reply.read(1 << 20).decode("utf-8", "replace").strip()
+    except urllib.error.HTTPError as error:
+        with error:
+            text = " ".join(error.read(300).decode("utf-8", "replace").split())
+        say = {401: "LOGIN REFUSED", 403: "LOGIN REFUSED", 404: "NO SUCH API"}.get(
+            error.code, "CHECK THE URL" if 300 <= error.code < 400 else "REQUEST REFUSED")
+        raise Problem(say, f"{method} {url}: HTTP {error.code} {text}") from None
+    except (OSError, http.client.HTTPException, ValueError) as error:
+        raise Problem("NO CONNECTION", f"{method} {url}: {error}") from None
+    if not text:
+        return None
+    try:
+        answer = json.loads(text)
+    except ValueError:
+        raise Problem("NO SUCH API", f"{method} {url}: the answer is not JSON: {text[:80]!r}") from None
+    if isinstance(answer, dict) and (answer.get("error") or answer.get("success") is False
+                                     or str(answer.get("status")).lower() in ("error", "fail", "failed")):
+        raise Problem("REQUEST REFUSED", f"{method} {url}: {text[:300]}")
+    return answer
+
+
+def dashboard_headers(settings):
+    """The login, if the settings have one."""
+    name, _, value = settings.get("api", "Header").partition(":")
+    headers = {name.strip(): value.strip()} if value else {}
+    user, password = settings.get("api", "User"), settings.get("api", "Password")
+    if user or password:
+        headers["Authorization"] = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
+    return headers
+
+
+def dashboard(settings):
+    """Where it is.  That of Pi-Star has no https."""
+    own = settings.get("api", "Url")
+    return (own or ("http" if marked(settings) == PISTAR else "https") + "://localhost").rstrip("/")
+
+
+def dashboard_login(settings):
+    """Palisade knows no Basic: it wants POST /api/v1/auth/login and the cookie it answers with.  Log in once and keep
+    the jar; None when the settings carry no login to try."""
+    at = dashboard(settings)
+    if at not in COOKIES:
+        user, password = settings.get("api", "User"), settings.get("api", "Password")
+        if not (user or password):
+            return None
+        jar = http.cookiejar.CookieJar()
+        asked = {"password": password} if not user else {"user": user, "password": password}
+        answer = request(at + "/api/v1/auth/login", "POST", asked, {}, settings.left(10), jar)
+        if not (isinstance(answer, dict) and answer.get("logged_in")):
+            raise Problem("LOGIN REFUSED", f"POST {at}/api/v1/auth/login: the answer is {str(answer)[:120]}")
+        COOKIES[at] = jar
+    return COOKIES[at]
+
+
+def dash_call(settings, url, body, timeout):
+    """GET or POST to the dashboard.  A dashboard that answers to nothing else wants the cookie of a login: when it
+    refuses, log in once, and ask again with the cookie.  The old ones are asked exactly once, as before."""
+    jar = COOKIES.get(dashboard(settings))
+    try:
+        return request(url, "POST" if body is not None else "GET", body,
+                       {} if jar else dashboard_headers(settings), settings.left(timeout), jar)
+    except Problem as problem:
+        if problem.say != "LOGIN REFUSED":
+            raise
+        jar = dashboard_login(settings)
+        if jar is None:
+            raise
+        return request(url, "POST" if body is not None else "GET", body, {}, settings.left(timeout), jar)
+
+
+def host_name(settings):
+    """What the hotspot runs, one of HOSTS, or None.  Only the new WPSD, Palisade, says at /api/v1/status which build of
+    its pages it has; the old one does not know the question."""
+    kind = marked(settings)
+    if kind not in (None, WPSD):
+        return kind
+    try:
+        answer = request(dashboard(settings) + "/api/v1/status", "GET", None, dashboard_headers(settings), settings.left(5))
+    except Problem:                             # an old one, or it has not started yet
+        return kind
+    if isinstance(answer, dict) and answer.get("app") == "WPSD":
+        return PALISADE if answer.get("ui_build") else WPSD
+    return kind
+
+
+def body_for(settings, mode, target):
+    """What the dashboard gets.  target: the parts of the command, or None to unlink."""
+    try:
+        body = json.loads(settings.get("body", mode, BODIES[mode]))
+        assert isinstance(body, dict)
+    except (ValueError, AssertionError):
+        raise Problem("CHECK THE CONF", f"[body] {mode} is not a JSON object") from None
+
+    def fill(value):
+        return re.sub(r"\{(\w+)\}", lambda m: (target or {}).get(m[1]) or "", value) if isinstance(value, str) else value
+    return {key: value for key, value in ((key, fill(value)) for key, value in body.items())
+            if key == "to" or value not in ("", None)}
+
+
+def ask_dashboard(settings, mode, target):
+    url, body = f"{dashboard(settings)}/api/v1/manage/{mode}/link", body_for(settings, mode, target)
+    if settings.dry:
+        log(f"POST {url} {json.dumps(body)} (dry run, not sent)")
+        return
+    dash_call(settings, url, body, 10)
+    log(f"POST {url} {json.dumps(body)}: accepted")
+
+
+def ask_gateway(settings, mode, target):
+    """Tell the gateway of a mode itself.  It says nothing to that, so whether it has done it is for settled() to see."""
+    file, port, _ = GATEWAYS[mode]
+    ini = settings.ini(file)
+    if host_value(ini, "Remote Commands", "Enable") != "1":
+        raise Problem("REMOTE IS OFF", f"{file}: Enable=1 is missing in [Remote Commands]")
+    link, unlink = REMOTE[mode]
+    words = link.format(**target) if target else unlink
+    if target and target.get("dgid"):
+        log(f"{mode}: the gateway takes no DG-ID this way, {target['dgid']} is left out", syslog.LOG_WARNING)
+    try:
+        port = int(host_value(ini, "Remote Commands", "Port") or port)
+        if settings.dry:
+            log(f"port {port}: {words} (dry run, not sent)")
+            return
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.settimeout(0.3)
+            sock.connect(("127.0.0.1", port))
+            sock.send(words.encode("ascii"))
+            try:
+                sock.recv(512)                  # nothing comes, but for a refusal if nobody is there
+            except socket.timeout:
+                pass
+    except (OSError, ValueError, OverflowError) as error:
+        raise Problem("GATEWAY IS OFF", f"{file}, port {port}: {error}") from None
+    log(f"port {port}: {words}")
+
+
+def dstar_module(settings):
+    """The module of this hotspot, as "N0CALL B".  The settings of ircDDBGateway have no sections."""
+    try:
+        with open(settings.path(DSTAR_SETTINGS), encoding="utf-8", errors="replace") as fh:
+            own = {key.strip(): value.strip().strip('"') for key, _, value in (line.partition("=") for line in fh)}
+    except OSError as error:
+        raise Problem("NO D-STAR GATEWAY", str(error)) from None
+    call = own.get("repeaterCall1") or own.get("gatewayCallsign")
+    if not call:
+        raise Problem("NO D-STAR GATEWAY", f"{DSTAR_SETTINGS} has no callsign")
+    return f"{call.upper()[:7]:7}{(own.get('repeaterBand1') or 'B').upper()[:1]}"
+
+
+def ask_dstar(settings, target):
+    """Tell ircDDBGateway by its own tool, which has the password for that in the home of root."""
+    tool = next((path for path in map(settings.path, DSTAR_TOOL) if os.path.exists(path)), None)
+    if not tool:
+        raise Problem("NO D-STAR GATEWAY", f"{DSTAR_TOOL[0]} is not there")
+    what = ["link", "never", f"{target['to']:7}{target['module']}"] if target else ["unlink"]
+    command, said = [tool, dstar_module(settings), *what], " ".join(["remotecontrold", *what])
+    if settings.dry:
+        log(f"{said} (dry run, not sent)")
+        return
+    try:
+        done = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              check=False, timeout=settings.left(8), env={**os.environ, "HOME": settings.path("/root")})
+    except subprocess.TimeoutExpired:
+        raise Problem("GATEWAY IS OFF", f"{said}: no answer") from None
+    except OSError as error:
+        raise Problem("NO D-STAR GATEWAY", str(error)) from None
+    if done.returncode:
+        why = " ".join(done.stdout.decode("utf-8", "replace").split())[:200]
+        raise Problem("REQUEST REFUSED", f"{said}: {why}")
+    log(f"{said}: accepted")
+
+
+def ask(settings, mode, target):
+    """Have a mode linked, or unlinked without a target, in the way of what the hotspot runs."""
+    kind = marked(settings)
+    if kind == PISTAR_OS:                       # its gateways listen to MQTT, not to their ports
+        raise Problem("NOT ON THIS OS", "linking from the screen does not work on Pi-Star OS yet")
+    if kind != PISTAR:
+        try:
+            ask_dashboard(settings, mode, target)
+            return
+        except Problem as problem:
+            if kind != WPSD or problem.say != "NO SUCH API":
+                raise
+            log(f"an old dashboard, so the gateway itself: {problem}")
+    if mode == "dstar":
+        ask_dstar(settings, target)
+    else:
+        ask_gateway(settings, mode, target)
+
+
+# --------------------------------------------------------- what is linked now ----
+def tail(path, size=65536):
+    """The last lines of a file."""
+    with open(path, "rb") as fh:
+        fh.seek(max(0, os.fstat(fh.fileno()).st_size - size))
+        return fh.read().decode("utf-8", "replace").splitlines()
+
+
+def dstar_link(settings):
+    """From the list of links ircDDBGateway keeps: a line for each, as "... Rptr: N0CALL B Refl: REF030 C Dir: Outgoing"."""
+    try:
+        lines = tail(settings.path(LOGS + "/Links.log"))
+    except OSError:
+        return None
+    links = [m[1] for line in lines for m in [re.search(r"Refl: (.{6} [A-Z]) +Dir: Outgoing", line)] if m]
+    return links[-1] if links else ""
+
+
+def gateway_link(settings, mode):
+    """A gateway answers "host" with something like ysf:"NAME"."""
+    file, port, _ = GATEWAYS[mode]
+    ini = settings.ini(file)
+    if host_value(ini, "Remote Commands", "Enable") == "0":
+        return None
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.settimeout(1.5)
+            sock.connect(("127.0.0.1", int(host_value(ini, "Remote Commands", "Port") or port)))
+            sock.send(b"host")
+            reply = sock.recv(512).decode("ascii", "replace")
+    except (OSError, ValueError):
+        return None
+    m = re.search(r'"(.*)"', reply)
+    return None if not m else "" if m[1].strip() in ("", "NONE") else m[1].replace("_", " ").strip()
+
+
+def logged_link(settings, mode):
+    """The last thing the newest log of a gateway says about reflectors.  Only for those with numbers."""
+    logs = sorted(glob.glob(settings.path(f"{LOGS}/{GATEWAYS[mode][2]}-*.log")))
+    try:
+        lines = tail(logs[-1]) if logs else []
+    except OSError:
+        return None
+    for line in reversed(lines):
+        if re.search(r"unlink|no response", line, re.I):
+            return ""
+        m = re.search(r"(?:linked|switched|linking)\b.*?\breflector (\d+)", line, re.I)
+        if m:
+            return m[1]
+    return None
+
+
+def dashboard_link(settings, mode):
+    """What Palisade's dashboard says a mode is linked to: "" when it runs and says nothing, None when it does not say.
+    The gateways remain the first word; this is for the hotspots whose gateways answer nobody."""
+    try:
+        answer = dash_call(settings, f"{dashboard(settings)}/api/v1/manage/{mode}", None, 5)
+    except Problem:
+        return None
+    if not isinstance(answer, dict):
+        return None
+    for target in answer.get("targets") or []:
+        if target.get("state") == "linked" and target.get("to"):
+            link, module = " ".join(str(target["to"]).split()), str(target.get("module") or "").strip()
+            return link if not module or link.endswith(" " + module) else f"{link} {module}"
+    return "" if answer.get("running") else None
+
+
+def current(settings, mode):
+    """What a mode is linked to: "" if to nothing, None if nobody says."""
+    link = dstar_link(settings) if mode == "dstar" else gateway_link(settings, mode)
+    if mode in ("p25", "nxdn") and (link is None or link and not link.isdigit()):
+        link = logged_link(settings, mode)      # some gateways answer with an address, not with the talkgroup
+    if link is None:
+        link = dashboard_link(settings, mode)   # the new dashboards keep the state themselves
+    return "" if (mode, link) == ("p25", "9999") else link      # that is how P25 is unlinked
+
+
+def same(settings, mode, target, link):
+    """Whether `link` is what was asked for."""
+    if mode in ("p25", "nxdn"):
+        return link.lstrip("0") == target["to"]
+    if mode != "ysf":
+        return " ".join(link.split()) == f"{target['to']} {target['module']}"
+    if link.upper() in (target["to"], target["number"]):
+        return True
+    try:                                        # the gateway says the name of a room, the list has its number
+        with open(settings.path(YSF_ROOMS), encoding="utf-8", errors="replace") as fh:
+            rooms = [line.split(";") for line in fh if line.startswith(target["number"] + ";")]
+    except OSError:
+        return False
+    return target["type"] == "YSF" and any(room[1].strip().lower() == link.lower() for room in rooms if len(room) > 1)
+
+
+def settled(settings, good, mode):
+    """Wait until what is linked is as it should be.  Returns that, or the last there was."""
+    end = time.monotonic() + settings.left(CONFIRM)
+    while True:
+        link = current(settings, mode)
+        if link is None or good(link) or settings.dry or time.monotonic() >= end:
+            return link
+        time.sleep(0.5)
+
+
+# ---------------------------------------------------------------- the commands ----
+def link_reflector(settings, mode, target):
+    if not is_on(settings, mode):
+        raise Problem(f"{NAMES[mode]} IS OFF", "in the settings of the hotspot")
+    ask(settings, mode, target)
+    link = settled(settings, lambda link: bool(link) and same(settings, mode, target, link), mode)
+    name = " ".join(part for part in (target["to"], target.get("module")) if part)
+    if link and same(settings, mode, target, link):
+        return link
+    return f"SENT {name}"                       # accepted, but the link is not up yet, or nobody says so
+
+
+def unlink_reflector(settings, mode):
+    ask(settings, mode, None)
+    link = settled(settings, lambda link: link == "", mode)
+    return f"STILL {link}" if link and not settings.dry else NOT_LINKED
+
+
+def unlink_all(settings):
+    """Every mode that is on and linked, or does not say.  One that fails does not stop the others."""
+    linked = [mode for mode in REFLECTORS if is_on(settings, mode) and current(settings, mode) != ""]
+    failed = []
+    for mode in linked:
+        try:
+            if unlink_reflector(settings, mode) != NOT_LINKED:
+                failed.append(mode)
+        except Problem as problem:
+            log(f"unlink {mode}: {problem}", syslog.LOG_ERR)
+            failed.append(mode)
+            if problem.say in ("NO CONNECTION", "NOT ON THIS OS"):      # it is the same for all
+                raise
+    if failed:
+        return f"FAILED: {NAMES[failed[0]]}" if len(failed) == 1 else f"FAILED: {len(failed)} MODES"
+    return "UNLINKED" if linked else NOT_LINKED
+
+
+def unlink_current(settings):
+    """Only the mode that is linked.  If several are, the one that was heard last; if that is not to be found out, none."""
+    links = {mode: current(settings, mode) for mode in REFLECTORS if is_on(settings, mode)}
+    linked = [mode for mode, link in links.items() if link]
+    if not linked:
+        return NOT_LINKED if "" in links.values() else "NOT KNOWN"
+    mode = linked[0]
+    if len(linked) > 1:
+        modes = [caller(entry, 0)["mode"] for entry in newest_first(heard(settings, 50))]
+        mode = next((mode for name in modes for mode in linked if NAMES[mode] == name), None)
+        if not mode:
+            return f"{len(linked)} MODES LINKED"
+    return unlinked(settings, mode)
+
+
+def unlink_caller(settings, mode):
+    """The mode whose page is open while somebody talks, if it is linked."""
+    if mode == "dmr":
+        return "KEY UP TG 4000"                 # there is no reflector; this disconnects
+    return NOT_LINKED if current(settings, mode) == "" else unlinked(settings, mode)
+
+
+def unlinked(settings, mode):
+    """Unlink one mode, and say which for the home page."""
+    done = unlink_reflector(settings, mode) == NOT_LINKED
+    return f"{NAMES[mode]} UNLINKED" if done else f"FAILED: {NAMES[mode]}"
+
+
+def brandmeister(settings, method, path, body=None):
+    """A request to the API of BrandMeister, with the key the dashboard uses for it."""
+    url = settings.get("dmr", "Url", "https://api.brandmeister.network/v2").rstrip("/") + path
+    key = settings.get("dmr", "Key") or host_value(settings.ini("/etc/bmapi.key"), "key", "apikey")
+    if method != "GET" and not key:
+        raise Problem("NO BM API KEY", "neither [dmr] Key nor /etc/bmapi.key")
+    if settings.dry and method != "GET":
+        log(f"{method} {url} {json.dumps(body)} (dry run, not sent)")
+        return None
+    answer = request(url, method, body, {"Authorization": f"Bearer {key}"} if key else {}, settings.left(10))
+    if method != "GET":                         # questions are asked all day
+        log(f"{method} {url} {json.dumps(body)}: accepted")
+    return answer
+
+
+def brandmeister_id(settings):
+    """The ID this hotspot has at BrandMeister, "" if it is not connected to it."""
+    host, gateway = settings.ini(MMDVMHOST), settings.ini(DMRGATEWAY)
+    own = host_value(host, "DMR", "Id") or host_value(host, "General", "Id")
+    address = host_value(host, "DMR Network", "GatewayAddress") or host_value(host, "DMR Network", "Address")
+    if "brandmeister" in address.lower():
+        return own
+    for section in gateway.sections() if address.startswith(("127.", "localhost")) else ():
+        at = (host_value(gateway, section, "Name") + " " + host_value(gateway, section, "Address")).lower()
+        if section.startswith("DMR Network") and host_value(gateway, section, "Enabled") == "1" and (
+                at.startswith("bm") or "brandmeister" in at):
+            return host_value(gateway, section, "Id") or own
+    return ""
+
+
+def talkgroup(settings, verb, target):
+    """DMR: a static talkgroup on BrandMeister.  Elsewhere the radio links, by keying up."""
+    number = target["to"]
+    if target["type"] != "BM":
+        return f"KEY UP TG {number if verb == 'link' else 4000}"        # 4000 disconnects
+    device = brandmeister_id(settings)
+    if not device:
+        raise Problem("HOTSPOT NOT ON BM", "no BrandMeister network in its settings")
+    # a hotspot with one frequency has no slots
+    slot = int(target["slot"]) if host_value(settings.ini(MMDVMHOST), "General", "Duplex") == "1" else 0
+    if verb == "link":
+        brandmeister(settings, "POST", f"/device/{device}/talkgroup", {"slot": slot, "group": int(number)})
+        return f"TG {number} ON BM"
+    brandmeister(settings, "DELETE", f"/device/{device}/talkgroup/{slot}/{number}")
+    return f"TG {number} REMOVED"
+
+
+def static_groups(settings):
+    """The static talkgroups this hotspot has at BrandMeister, None if it is not connected to it."""
+    device = brandmeister_id(settings)
+    if not device:
+        return None
+    answer = brandmeister(settings, "GET", f"/device/{device}/talkgroup")
+    return sorted({int(entry["talkgroup"]) for entry in answer or () if str(entry.get("talkgroup", "")).isdigit()})
+
+
+def static_talkgroups(settings):
+    groups = static_groups(settings)
+    if groups is None:
+        return "KEY UP A TALKGROUP"
+    text = "TG " + " ".join(map(str, groups))
+    if len(text) > ROOM:
+        text = text[:ROOM - 1].rsplit(" ", 1)[0] + " +"
+    return text if groups else "NO STATIC TG"
+
+
+def understand(words):
+    """The words of a command -> what to do, the mode, and the parts of what follows it."""
+    verb, mode, what = (" ".join(words).split(" ", 2) + ["", ""])[:3]
+    if verb == "unlink" and mode in ("all", "current") and not what:
+        return verb, mode, None
+    if (verb, mode) == ("unlink", "caller"):    # from the page of a mode, with the name it shows: D-STAR, not dstar
+        named = next((key for key, name in NAMES.items() if name == what), None)
+        if not named:
+            raise Problem("CANNOT UNLINK" if what else "NO CALLER", repr(what[:80]))
+        return verb, mode, named
+    if verb == "caller":                        # a row of Last Callers, and who is in it: the screen may be behind the list
+        m = re.fullmatch(rf"([1-{ROWS}])( [A-Z0-9][A-Z0-9/ -]{{0,13}})?", " ".join(words[1:]))
+        if not m:
+            raise Problem("UNKNOWN COMMAND", repr(" ".join(words)[:80]))
+        return verb, int(m[1]), (m[2] or "").strip()
+    if verb not in ("link", "unlink", "status") or mode not in FORMS:
+        raise Problem("UNKNOWN COMMAND", repr(" ".join(words)[:80]))
+    if verb == "status" or verb == "unlink" and mode != "dmr":
+        if what:
+            raise Problem("UNKNOWN COMMAND", repr(" ".join(words)[:80]))
+        return verb, mode, None
+    m = re.fullmatch(FORMS[mode], what)
+    if not m:
+        raise Problem("NOT A REFLECTOR", repr(" ".join(words)[:80]))
+    target = {name: part or "" for name, part in m.groupdict().items()}
+    if mode in HIGHEST:
+        if not 0 < int(target["to"]) <= HIGHEST[mode]:
+            raise Problem("NO SUCH TALKGROUP", target["to"])
+        target["to"] = str(int(target["to"]))
+    if target.get("dgid") == "00":              # none
+        target["dgid"] = ""
+    return verb, mode, target
+
+
+def run(settings, verb, mode, target):
+    """Do it, and return the answer."""
+    if verb == "caller":
+        return contact(settings, in_row(settings, mode, target))[1]
+    if mode == "all":
+        return unlink_all(settings)
+    if mode == "current":
+        return unlink_current(settings)
+    if mode == "caller":
+        return unlink_caller(settings, target)
+    if verb == "status":
+        if mode == "dmr":
+            return static_talkgroups(settings)
+        link = current(settings, mode)
+        return "NOT KNOWN" if link is None else link or NOT_LINKED
+    if mode == "dmr":
+        return talkgroup(settings, verb, target)
+    return link_reflector(settings, mode, target) if verb == "link" else unlink_reflector(settings, mode)
+
+
+# --------------------------------------------------------------- the screen ----
+def display_driver(settings):
+    """Where MMDVM-Display, the driver of WPSD since 2026.12, takes commands for the screen: a topic of the MQTT broker of the
+    hotspot, as mqtt://host:port/topic.  None if it is not there, or drives another kind of display."""
+    ini = settings.ini(DISPLAY)
+    if host_value(ini, "General", "Display").lower() != "nextion":
+        return None
+    host, port, name = (host_value(ini, "MQTT", key) or other for key, other in
+                        (("Host", "127.0.0.1"), ("Port", "1883"), ("Name", "display-driver")))
+    return f"mqtt://{host}:{port}/{name}/nextion-in"
+
+
+def modem_ports(settings):
+    """The ports of the radio board, which must never get a command for the screen.  The key is Port or UARTPort, by the age of
+    MMDVMHost."""
+    ports = (host_value(settings.ini(file), "Modem", key) for file in (MMDVMHOST, WPSD_HOST) for key in ("Port", "UARTPort"))
+    return {os.path.realpath(settings.path(port)) for port in ports if port.startswith("/dev/")}
+
+
+def screen_port(settings):
+    """Where commands for the screen go: to its driver if there is one, which passes them on.  A port, or a topic of MQTT.
+    [Nextion] counts only if Display says that there is one: Pi-Star ships it with the port of the radio board in it."""
+    port = settings.get("screen", "Port")
+    if port:
+        return port
+    if os.path.exists(settings.path("/dev/ttyNextionDriver")):
+        return "/dev/ttyNextionDriver"
+    topic = display_driver(settings)
+    if topic:
+        return topic
+    for file in (MMDVMHOST, "/etc/displaydriver"):      # not DISPLAY: its port is in use, or of a screen that is not there
+        ini = settings.ini(file)
+        if host_value(ini, "General", "Display").lower() != "nextion":
+            continue
+        port = host_value(ini, "Nextion", "Port")
+        if port == "/dev/ttyNextionDriver":     # it has not started yet: the port it will use
+            port = host_value(ini, "NextionDriver", "Port")
+        if port.startswith("/dev/") and os.path.realpath(settings.path(port)) not in modem_ports(settings):
+            return port
+    raise Problem("NO SCREEN", "no Nextion with a port of its own in the settings; set [screen] Port")
+
+
+def show(settings, field, text, room, quiet=False, letters=""):
+    """Write a text into a field of the screen.  letters: what it may have besides ASCII, for a field that has the letters,
+    and two bytes of room for each."""
+    text = re.sub(rf'[^ !#-\[\]-~{letters}]', "", text)[:room]
+    send(settings, f'{field}.txt="{text}"', f"{field} = {text}", quiet)
+
+
+def mqtt_text(text):
+    data = text.encode()
+    return len(data).to_bytes(2, "big") + data
+
+
+def mqtt_packet(kind, body=b""):
+    """A packet of MQTT 3.1.1: its kind, how long it is in digits of seven bits, and what is in it."""
+    size, length = len(body), b""
+    while size or not length:
+        size, digit = divmod(size, 128)
+        length += bytes([digit | (0x80 if size else 0)])
+    return bytes([kind]) + length + body
+
+
+def mqtt_answer(sock, kind):
+    """The answer of the broker, CONNACK or PUBACK: four bytes.  Returns the last two."""
+    data = b""
+    while len(data) < 4:
+        more = sock.recv(4 - len(data))
+        if not more:
+            raise OSError("the broker has hung up")
+        data += more
+    if data[:2] != bytes([kind, 2]):
+        raise OSError(f"the broker answers {data.hex()}")
+    return data[2:]
+
+
+def publish(settings, address, payload):
+    """One message to the MQTT broker, which has to say that it has it.  That the driver is there it does not say."""
+    m = re.fullmatch(r"mqtt://([^/:]+):([0-9]{1,5})/([^#+]+)", address)
+    if not m:
+        raise Problem("CHECK THE CONF", f"[screen] Port={address}: not mqtt://host:port/topic")
+    ini, flags, login = settings.ini(DISPLAY), 0x02, b""         # 2: a clean session
+    if host_value(ini, "MQTT", "Auth") == "1":
+        flags |= 0xC0
+        login = mqtt_text(host_value(ini, "MQTT", "Username")) + mqtt_text(host_value(ini, "MQTT", "Password"))
+    hello = mqtt_text("MQTT") + bytes([4, flags, 0, 30]) + mqtt_text(f"neon-ultra-{os.getpid()}") + login
+    with socket.create_connection((m[1], int(m[2])), timeout=settings.left(3)) as sock:
+        sock.sendall(mqtt_packet(0x10, hello))
+        code = mqtt_answer(sock, 0x20)[1]
+        if code:
+            raise OSError(f"the broker refuses us, code {code}")
+        sock.sendall(mqtt_packet(0x32, mqtt_text(m[3]) + b"\0\1" + payload))      # QoS 1: it is to answer
+        mqtt_answer(sock, 0x40)
+        sock.sendall(mqtt_packet(0xE0))
+
+
+def send(settings, command, said, quiet=False):
+    """A command to the screen.  On a port the host writes as well, and sends the end of a command
+    by itself: with an end in front, ours never becomes part of one of those.  One write, so nothing gets into it.
+    MMDVM-Display gets it by MQTT, one command in a message, and puts the end to it itself.
+    quiet: not worth a line in the log."""
+    port = screen_port(settings)
+    if verbose or not quiet:
+        log(f"screen {port}: {said}" + (" (dry run, not sent)" if settings.dry else ""))
+    if settings.dry:
+        return
+    try:
+        if port.startswith("mqtt://"):
+            publish(settings, port, command.encode())
+            return
+        data = END + command.encode() + END
+        fd = os.open(settings.path(port), os.O_WRONLY | os.O_NOCTTY | os.O_NONBLOCK)
+        try:
+            sent, until = 0, time.monotonic() + 3       # the port can be full for a moment: another write is in it
+            while sent < len(data):
+                try:
+                    wrote = os.write(fd, data[sent:])
+                except BlockingIOError:                # EAGAIN: not now, a moment later
+                    wrote = 0
+                if wrote:
+                    sent += wrote
+                elif time.monotonic() > until:
+                    raise OSError("the port did not take all of it")
+                else:
+                    time.sleep(0.02)
+        finally:
+            os.close(fd)
+    except OSError as error:
+        raise Problem("NO SCREEN", f"{port}: {error}") from None
+
+
+def background():
+    """Go on without the caller: the driver of the screen waits for the commands it starts.  And without what it has
+    open, the port of the screen for one."""
+    if os.fork():
+        os._exit(0)
+    os.setsid()
+    if os.fork():
+        os._exit(0)
+    null = os.open(os.devnull, os.O_RDWR)
+    for fd in range(3):
+        os.dup2(null, fd)
+    os.closerange(3, min(os.sysconf("SC_OPEN_MAX"), 65536))
+
+
+class Turn:
+    """Taps wait for each other.  And one that only asks keeps quiet when there is a newer one: the answer would look
+    like that to the other."""
+
+    def __init__(self, settings):
+        self.path, self.mark, self.lock = settings.path("/run/neon-ultra"), f"{os.getpid()} {time.time()}", None
+
+    def __enter__(self):
+        try:
+            with open(f"{self.path}.{os.getpid()}", "w", encoding="ascii") as fh:
+                fh.write(self.mark)
+            os.replace(fh.name, self.path + ".newest")
+            self.lock = open(self.path + ".lock", "w", encoding="ascii")
+        except OSError as error:                # not root: then without all this
+            log(f"no turns: {error}", syslog.LOG_WARNING)
+            return self
+        end = time.monotonic() + BUDGET
+        while time.monotonic() < end:
+            try:
+                fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                time.sleep(0.1)                 # without the lock in the end, rather than not at all
+        return self
+
+    def __exit__(self, *_):
+        if self.lock:
+            self.lock.close()
+
+    def newest(self):
+        try:
+            with open(self.path + ".newest", encoding="ascii") as fh:
+                return fh.read() == self.mark
+        except OSError:
+            return True
+
+
+def attempt(work):
+    """The answer of a command, or what the screen says because there is none; and whether it has worked."""
+    try:
+        return work(), True
+    except Problem as problem:
+        log(str(problem), syslog.LOG_ERR)
+        return problem.say, False
+    except Exception:                           # the screen must not wait for an answer that never comes
+        log(traceback.format_exc(), syslog.LOG_ERR)
+        return "HELPER FAILED", False
+
+
+def tap(options, words):
+    """A command of the screen."""
+    if not options.stay:
+        background()
+    settings = settings_for(options)
+    log("tap: " + " ".join(words)[:80])
+    with Turn(settings) as turn:
+        settings.until = time.monotonic() + BUDGET
+        verb, mode = (list(words) + ["", ""])[:2]       # who gets the answer, whatever else is wrong
+        if verb == "caller":
+            tap_row(settings, words, turn)
+            return
+        answer, _ = attempt(lambda: run(settings, *understand(words)))
+        if verb == "status" and not turn.newest():
+            return
+        if mode in PAGES:
+            show(settings, f"{PAGES[mode]}.{FIELD}", answer, ROOM)
+        elif mode in HOME_MODES:
+            show(settings, HOME_FIELD, answer, HOME_ROOM)
+        if verb in ("link", "unlink") and (mode in PAGES or mode in HOME_MODES):     # the tiles need not wait for the next round
+            show_linked(settings, REFLECTORS if mode in HOME_MODES else (mode,))
+
+
+# ------------------------------------------------------------ what is linked, on the tiles ----
+def show_linked(settings, modes):
+    """Tell the home page for each of these modes whether it is linked.  DMR is if it has a static talkgroup.  A mode that
+    is off, or does not say, counts as not linked.  Returns mode -> whether it is."""
+    linked = {}
+    for mode in modes:
+        try:
+            link = is_on(settings, mode) and (static_groups(settings) if mode == "dmr" else current(settings, mode))
+        except Problem as problem:              # BrandMeister does not answer
+            log(f"linked {mode}: {problem}", syslog.LOG_ERR)
+            link = None
+        linked[mode] = bool(link)
+        show(settings, LINK_FIELDS[mode], LINKED if linked[mode] else "", len(LINKED), quiet=True)
+        time.sleep(PAUSE)
+    return linked
+
+
+def linked_modes(options, words):
+    """Which modes are linked, once or for good."""
+    parser = argparse.ArgumentParser(prog="neon-ultra linked", description="Tell the home page which modes are linked.")
+    add_loop(parser)
+    seconds, known, name = parser.parse_args(words).loop, {}, None
+
+    def work(turn):
+        """Without DMR in most rounds: its tile stays as it is.  What the hotspot runs is found out as seldom."""
+        nonlocal name
+        settings = settings_for(options)
+        if turn % DMR_ROUNDS == 0 or not name:
+            found = host_name(settings)
+            if found and (found, name) != (WPSD, PALISADE):     # that only says its dashboard is down just now
+                name = found
+        show_host(settings, name)
+        known.update(show_linked(settings, PAGES if turn % DMR_ROUNDS == 0 else REFLECTORS))
+        return "linked: " + (", ".join(NAMES[mode] for mode, on in known.items() if on) or "nothing")
+    if seconds is None:
+        print(work(0))
+    else:
+        for_good(options, seconds, LINKED_PID, "linked", work)
+
+
+# ------------------------------------------------------- what the hotspot runs ----
+def show_host(settings, name=None, quiet=True):
+    """Write it on the boot page.  That keeps it for Info.  Nothing if it is not known: the page says it is looking."""
+    if name:
+        show(settings, HOST_PAGE_FIELD, name, HOST_ROOM, quiet)
+
+
+def host(options, words):
+    """What the hotspot runs, once; or again and again while it starts: the boot page is only open until MMDVMHost runs,
+    the screen may come up later than we do, and so does the dashboard, which tells the new WPSD from the old one."""
+    parser = argparse.ArgumentParser(prog="neon-ultra host", description="Write on the screen what the hotspot runs.")
+    parser.add_argument("--boot", type=int, metavar="SECONDS", help="go on for so long, every few seconds")
+    boot, before = parser.parse_args(words).boot, None
+    end = time.monotonic() + (boot or 0)
+    while True:
+        settings = settings_for(options)
+        name = host_name(settings)
+        if name and name != before:
+            print(name, flush=True)
+        try:
+            show_host(settings, name, quiet=name == before)
+            if boot is not None:                # so that the clock is right as soon as the home page opens
+                show_timezone(settings)
+        except Problem as problem:              # its port is not there yet
+            if boot is None:
+                raise
+            if name != before:
+                log(str(problem), syslog.LOG_WARNING)
+        before = name
+        if time.monotonic() + BOOT_PAUSE > end:
+            break
+        time.sleep(BOOT_PAUSE)
+    if not name:
+        raise Problem("NOT KNOWN", "neither WPSD nor Pi-Star; set [host] Kind")
+
+
+# ------------------------------------------------------- the time zone, for the clock ----
+def local_now():
+    """Local time, with the zone the hotspot is set to now.  The C library reads /etc/localtime once and keeps it as long as TZ
+    stays the same, so a program that runs for weeks would not notice another zone in the settings: TZ has to change."""
+    before = os.environ.get("TZ")
+    os.environ["TZ"] = "UTC0"
+    time.tzset()
+    if before is None:
+        del os.environ["TZ"]
+    else:
+        os.environ["TZ"] = before
+    time.tzset()
+    return datetime.datetime.now().astimezone()
+
+
+def clock_settings(settings):
+    """How the driver of the screen writes the clock: whether as UTC, and the format of its date.  MMDVM-Display if its settings
+    are there, or else MMDVMHost, which writes local time if it is not told otherwise."""
+    if os.path.exists(settings.path(DISPLAY)):
+        ini, utc = settings.ini(DISPLAY), DISPLAY_UTC
+    else:
+        ini, utc = settings.ini(MMDVMHOST), "0"
+
+    def value(key):
+        sections = sorted(ini.sections(), key=lambda name: name != "Nextion")       # that one first
+        return next(filter(None, (host_value(ini, name, key) for name in sections)), "")
+    return (value("UTC") or utc) == "1", value("DateFormat") or "%x"
+
+
+# The time zones of the United States: there the date on the screen goes month first (M/D/YY), whatever the locale says.
+US_ZONES = {
+    "America/New_York", "America/Detroit", "America/Kentucky/Louisville", "America/Kentucky/Montana",
+    "America/Indiana/Indianapolis", "America/Indiana/Vincennes", "America/Indiana/Winamac",
+    "America/Indiana/Marengo", "America/Indiana/Petersburg", "America/Indiana/Vevay", "America/Indiana/Tell_City",
+    "America/Indiana/Knox", "America/Chicago", "America/Menominee", "America/North_Dakota/Center",
+    "America/North_Dakota/New_Salem", "America/North_Dakota/Beulah", "America/Denver", "America/Boise",
+    "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "America/Juneau", "America/Sitka",
+    "America/Metlakatla", "America/Yakutat", "America/Nome", "America/Adak", "America/Honolulu",
+    "America/Puerto_Rico", "Pacific/Honolulu", "Pacific/Guam", "Pacific/Saipan", "Pacific/Wake",
+    "US/Eastern", "US/Central", "US/Mountain", "US/Pacific", "US/Alaska", "US/Hawaii", "US/Arizona",
+    "US/Michigan", "US/East-Indiana", "US/Indiana-Starke", "US/Aleutian", "US/Samoa",
+}
+
+
+def hotspot_american(settings):
+    """Whether the hotspot stands in the USA: its time zone says so.  /etc/timezone, or else where /etc/localtime points."""
+    name = ""
+    try:
+        with open(settings.path("/etc/timezone"), encoding="ascii", errors="replace") as fh:
+            name = fh.readline().strip()
+    except OSError:
+        pass
+    if not name:
+        link = os.path.realpath(settings.path("/etc/localtime"))
+        name = link.split("/zoneinfo/", 1)[1] if "/zoneinfo/" in link else ""
+    return name in US_ZONES
+
+
+def date_order(form, settings=None):
+    """What comes first in a date of this format: tried out with a day that has three different numbers.
+    In the USA the month is first (M/D/YY) whatever the locale says; [clock] Order says it outright (mdy, dmy or ymd)."""
+    if settings is not None:
+        asked = settings.get("clock", "Order").strip().lower()
+        if asked in ORDERS:
+            return ORDERS[asked]
+        if not asked and hotspot_american(settings):
+            return ORDERS["mdy"]
+    try:
+        locale.setlocale(locale.LC_TIME, "")            # that of the hotspot, which its services have as well
+    except locale.Error:
+        pass
+    text = datetime.date(2033, 11, 22).strftime(form)
+    places = {name: text.find(number) for name, number in (("y", "33"), ("m", "11"), ("d", "22"))}
+    return 0 if -1 in places.values() else ORDERS.get("".join(sorted(places, key=places.get)), 0)
+
+
+def show_timezone(settings, quiet=True):
+    """Write the time zone into the variables of the clock.  The abbreviation comes last: with it the panel knows the rest is
+    there.  Returns what to log."""
+    now, (is_utc, form) = local_now(), clock_settings(settings)
+    minutes, name = int(now.utcoffset().total_seconds()) // 60, now.tzname()
+    for what, value in (("off", minutes), ("source", IS_UTC if is_utc else IS_LOCAL), ("order", date_order(form, settings))):
+        send(settings, f"{CLOCK_FIELDS[what]}.val={value}", f"{CLOCK_FIELDS[what]} = {value}", quiet)
+        time.sleep(PAUSE)
+    show(settings, CLOCK_FIELDS["abbr"], name, ABBR_ROOM, quiet)
+    return f"time zone: {name}, {minutes:+d} minutes; the driver of the screen writes {'UTC' if is_utc else 'local time'}"
+
+
+def timezone(options, words):
+    """The time zone, once or for good."""
+    parser = argparse.ArgumentParser(prog="neon-ultra timezone", description="Tell the clock of the screen the time zone.")
+    add_loop(parser)
+    seconds = parser.parse_args(words).loop
+
+    def work(_):
+        return show_timezone(settings_for(options))
+    if seconds is None:
+        print(work(0))
+    else:
+        for_good(options, seconds, TIMEZONE_PID, "time zone", work)
+
+
+# ----------------------------------------------------------- the last callers ----
+def person(value):
+    """The name of somebody, with the letters it has.  Those the screen of Neon-Ultra lacks become plain, or are left out."""
+    if value is None or isinstance(value, (dict, list, bool)):
+        return ""
+    text = unicodedata.normalize("NFC", str(value))
+    return " ".join("".join(ch if re.match(f"[{LETTERS}]", ch) else plain(ch) or " " * ch.isspace() for ch in text).split())
+
+
+def plain(value):
+    """A value of the dashboard as a text every screen can show, in ASCII."""
+    if value is None or isinstance(value, (dict, list, bool)):
+        return ""
+    text = str(value).translate(str.maketrans("łŁøØđĐıß", "lLoOdDis"))      # these do not come apart by themselves
+    return " ".join(unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().split())
+
+
+def country_name(country):
+    """A country as FLAG_LIST writes it."""
+    name = " ".join(re.sub(r"[^A-Z]+", " ", plain(country).upper().replace("&", " AND ")).split())
+    return name[4:] if name.startswith("THE ") else name
+
+
+def flag_of(country):
+    """The number of the picture for a country, the blank one if there is none."""
+    return FLAGS.get(country_name(country), NO_FLAG)
+
+
+def moment(value):
+    """When a transmission began, in seconds since 1970; None if that is not to be found out.  Without a zone it is
+    UTC, like all that MMDVMHost writes."""
+    text = plain(value)
+    m = re.fullmatch(r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(?:\.\d+)? ?(?:Z|UTC|([+-])(\d\d):?(\d\d))?", text, re.I)
+    try:
+        if m:
+            seconds = calendar.timegm(time.strptime(f"{m[1]} {m[2]}", "%Y-%m-%d %H:%M:%S"))
+            if m[3]:
+                seconds -= int(m[3] + "1") * (int(m[4]) * 3600 + int(m[5]) * 60)
+        else:
+            seconds = float(text)
+    except ValueError:
+        return None
+    if seconds > 1e11:                          # milliseconds
+        seconds /= 1000
+    return seconds if 0 < seconds < 1e11 else None
+
+
+def age(start, duration, now):
+    """How long ago somebody stopped talking: now, 2m, 3h, 4d.  Empty if nobody knows."""
+    begin, lasted = moment(start), re.match(r"\d+(\.\d+)?", plain(duration))
+    if begin is None:
+        return ""
+    lasted = float(lasted[0]) if lasted else 0
+    gone = now - begin - (lasted if lasted < 3600 else 0)
+    if gone < -300:                             # a clock is wrong, or the zone: better nothing than nonsense
+        return ""
+    for unit, seconds in (("d", 86400), ("h", 3600), ("m", 60)):
+        if gone >= seconds:
+            return f"{int(gone // seconds)}{unit}"
+    return "now"
+
+
+def begun(entry):
+    """When it began: WPSD calls it Start, Pi-Star time_utc, the MQTT last heard list of Palisade timestamp."""
+    return entry.get("start") or entry.get("time_utc") or entry.get("timestamp") or entry.get("ended_at")
+
+
+def caller(entry, now, settings=None):
+    """What there is to show of an entry of the dashboard.  Pi-Star gives no name or country with it: the registry of
+    callsigns is asked for them, once a day each (asked_name), and so the flag is there too."""
+    mode = plain(entry.get("mode")).upper()     # it may say more, like DMR Slot 2
+    for name, begins in (("D-STAR", "D-?STAR"), ("YSF", "YSF|SYSTEM FUSION"), ("DMR", "DMR"), ("P25", "P25"),
+                         ("NXDN", "NXDN"), ("M17", "M17")):
+        if re.match(begins, mode):
+            mode = name
+    call = plain(entry.get("callsign")).upper()
+    target, country = plain(entry.get("target")).upper(), plain(entry.get("country")).upper()
+    name, state = person(entry.get("name")), plain(entry.get("state")).upper()
+    if settings is not None and call and (not name or not country) and marked(settings) == PISTAR:
+        home = max((part for part in re.split(r"[^A-Z0-9]+", call) if re.search(r"\d", part)), key=len, default="")
+        if home:
+            known = asked_name(settings, home)
+            name, state, country = name or known[0], state or known[1], country or known[2]
+    if mode in ("DMR", "P25", "NXDN") and target[:1].isdigit():
+        target = "TG " + target
+    return {"call": call, "name": name,
+            "age": age(begun(entry), entry.get("duration"), now), "mode": mode, "target": target,
+            "route": f"{mode} {target}".strip(), "country": country, "state": state,
+            "flag": flag_of(country)}
+
+
+NOBODY = {**dict.fromkeys(ROOMS, ""), "flag": NO_FLAG}
+
+
+def heard(settings, limit):
+    """What the dashboard has heard."""
+    path = "/api/last_heard.php?num_transmissions=" if marked(settings) == PISTAR else "/api/v1/mqtt/lastheard?limit="
+    return dash_call(settings, f"{dashboard(settings)}{path}{limit}", None, 10)
+
+
+def newest_first(answer):
+    """Its entries, with the names of their values in small letters.  Palisade has those of the person in a part of its own."""
+    if not isinstance(answer or [], list):
+        raise Problem("NO SUCH API", f"lastheard: not a list, but {json.dumps(answer)[:80]}")
+    entries = [{str(key).lower(): value for part in (entry, entry.get("caller")) if isinstance(part, dict)
+                for key, value in part.items()} for entry in answer or [] if isinstance(entry, dict)]
+    return sorted(entries, key=lambda entry: moment(begun(entry)) or 0, reverse=True)
+
+
+def last_callers(settings, answer, now):
+    """The newest entries of the dashboard, without those of the owner of the hotspot."""
+    owner = owner_call(settings)
+    people = [caller(entry, now, settings) for entry in newest_first(answer)]
+    return [person for person in people if person["call"]       # with a suffix it is the owner as well
+            and (not owner or owner not in re.split(r"[^A-Z0-9]+", person["call"]))][:ROWS]
+
+
+def caller_fields(settings):
+    """Where it goes: the row, what of it, and the field.  A field without {i} gets the newest caller.  If the
+    settings name any field, only those are written."""
+    own = {what: settings.get("lastheard", what) for what in (*ROOMS, "flag")}
+    own = {what: names for what, names in own.items() if names}
+    places = [(row, what, name.strip().replace("{i}", str(row + 1)))
+              for row in range(ROWS) for what, names in (own or FIELDS).items()
+              for name in names.split(",") if "{i}" in name or not row]
+    for _, what, name in places:
+        if not re.fullmatch(r"([A-Za-z]\w*\.)?[A-Za-z]\w*", name, re.ASCII):
+            raise Problem("CHECK THE CONF", f"[lastheard] {what}: {name!r} is not a field")
+    return places
+
+
+def refresh(settings, limit, now=None):
+    """Ask the dashboard, and write every row: also one that has not changed, because the fields are empty each time
+    their page opens, and one without a caller, because an old one may stand there.  Returns the callsigns."""
+    places = caller_fields(settings)
+    people = last_callers(settings, heard(settings, limit), time.time() if now is None else now)
+    for row, what, field in places:
+        value = (people[row] if row < len(people) else NOBODY)[what]
+        if what == "flag":
+            send(settings, f"{field}.pic={value}", f"{field} = picture {value}", quiet=True)
+        else:
+            show(settings, field, value, ROOMS[what], quiet=True, letters=LETTERS if what == "name" else "")
+        time.sleep(PAUSE)
+    return [person["call"] for person in people]
+
+
+def lastheard(options, words):
+    """The last callers, once or for good."""
+    parser = argparse.ArgumentParser(prog="neon-ultra lastheard", description="Write the last callers on the screen.")
+    add_loop(parser)
+    parser.add_argument("--limit", type=int, default=20, metavar="N", help="entries to ask the dashboard for (20)")
+    asked = parser.parse_args(words)
+    if asked.limit < 1:
+        parser.error("--limit takes 1 or more")
+
+    def work(_):
+        return "last callers: " + (", ".join(refresh(settings_for(options), asked.limit)) or "nobody")
+    if asked.loop is None:
+        print(work(0))
+    else:
+        for_good(options, asked.loop, LASTHEARD_PID, "last callers", work)
+
+
+# ----------------------------------------------------------- where a caller is ----
+# A tap on a row of Last Callers opens the page Map: the hotspot, the caller, and an arc between them.  The screen has all the
+# maps and paints them.  Which one it is, what is where on it, and where it is day just now is worked out here.
+MAPS = "/usr/local/share/neon-ultra-maps.json"          # what is where on the maps; tools/fb2_earth.py writes it
+MAP_PAGE = "Map"
+# The fields of that page and the numbers it wants, with the digits each has: the same as in tools/fb2_map.py, which says what
+# they are.  test_map.py compares them.
+MAP_FIELDS = {"numbers": "mapnum", "letters": "mapabc", "sun": "mapsun", "mine": "mapta", "theirs": "maptb", "far": "mapfar",
+              "say": "mapsay", "go": "mapgo"}
+MAP_NUMBERS = {"build": 5, "kind": 1, "pic": 2, "land": 5, "tone": 5, "ax": 3, "ay": 3, "bx": 3, "by": 3, "cx": 4, "cy": 4, "n": 3,
+               "sure": 1, "ban": 3, "tax": 3, "tay": 3, "taw": 3, "tbx": 3, "tby": 3, "tbw": 3, "tdx": 3, "tdy": 3, "tdw": 3, "off": 4}
+GLOBE, STATES, DAY, NIGHT, BOTH = range(5)              # kinds of map; the last three: a country alone, by day, by night, or half
+REFUSED, CURVE, LATER = 10, 1000, 2880
+WIDE, HIGH, GLOBE_LEFT = 480, 320, 80
+BAND, CELL, DARKEST, ALL_DAY, ALL_NIGHT = 5, 16, 7, "D", "N"
+SHADES = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-"
+BANNER = 6, 468, 62             # left, width and height of the banner
+BANNER_TOPS = {254: 0, 4: 4, 129: 60, 66: 75, 192: 75}          # where it can be, and how unwelcome that is: bottom, top, middle
+CHIP_HIGH, CLOCK_HIGH, FAR_HIGH = 18, 20, 24
+TOWN_ROOM, FAR_ROOM, SAY_ROOM = 20, 12, 20
+MAP_LETTERS = "\u4e00-\u9fff"   # the codes of the pieces the maps are made of
+PIECE = 240                     # letters of a text sent at once: the screen holds 1024 bytes that it has not read yet
+
+# Where callsigns are looked up, first the one, then the other; [globe] in the settings can name others, or say off.
+REGISTRIES = {"hamdb": "https://api.hamdb.org/{call}/json/hotspot", "callook": "https://callook.info/{call}/json"}
+PLACES, PLACES_ROOM, PLACES_AGE = "/run/neon-ultra-places.json", 200, 86400     # what they said: callsigns, seconds it counts
+CALLERS, CALLERS_ROOM, CALLERS_AGE = "/run/neon-ultra-callers.json", 200, 86400   # name, state, country per call
+NEAR = 0.3                      # degrees: the outlines are coarse, so somebody at a border may be on the wrong side of it
+ROUND = math.radians(4)         # as far as French Guiana goes, the largest country without an outline
+OVERSEAS = math.radians(35)     # no place is so far from the nearest town its country has in zone.tab, but for those overseas
+EARTH, MILE = 6371.0, 1.609344  # in kilometres: its radius, a mile
+MILES_IN = ("US", "GB", "LR", "PR", "VI", "GU", "AS", "MP")             # who counts in miles, if the settings do not say
+TERRITORIES = ("PR", "VI", "GU", "AS", "MP")            # states for the post, countries on the maps
+# country: its ISO code.  state: only in the USA and Canada.  sure: False if it is only the middle of the state or the country.
+Place = collections.namedtuple("Place", "lat lon town country state sure")
+
+ZONES = "/usr/share/zoneinfo"
+STATE_ZONES = """America/New_York CT DC DE FL GA IN KY MA MD ME MI NC NH NJ NY OH PA RI SC TN VA VT WV
+America/Chicago AL AR IA IL KS LA MN MO MS ND NE OK SD TX WI
+America/Denver CO ID MT NM UT WY
+America/Phoenix AZ
+America/Los_Angeles CA NV OR WA
+America/Anchorage AK
+Pacific/Honolulu HI
+America/Vancouver BC
+America/Edmonton AB NT
+America/Regina SK
+America/Winnipeg MB
+America/Toronto NU ON QC
+America/Halifax NB NS PE
+America/St_Johns NL
+America/Whitehorse YT"""
+# States with a second zone: from south to north and from west to east where it is, as far as four numbers can say that.
+ZONE_PARTS = """AK America/Adak -90 90 -180 -169.5
+AZ America/Denver 35.5 90 -111.3 180
+FL America/Chicago 29.9 90 -180 -85.0
+IN America/Chicago 40.9 90 -180 -86.9
+IN America/Chicago -90 38.2 -180 -86.7
+IN America/Chicago -90 38.5 -180 -87.4
+ID America/Los_Angeles 45.5 90 -180 180
+KS America/Denver 37.73 39.57 -180 -101.5
+KY America/Chicago -90 90 -180 -86.2
+KY America/Chicago -90 37.3 -180 -84.97
+MI America/Chicago -90 46.3 -180 -87.35
+MI America/Chicago -90 46.55 -180 -89.8
+ND America/Denver -90 47.45 -180 -102.1
+ND America/Denver -90 46.65 -180 -101.2
+NE America/Denver -90 90 -180 -101.2
+OR America/Boise 42.45 44.4 -118.2 180
+SD America/Denver -90 90 -180 -100.9
+TN America/Chicago -90 35.3 -180 -85.5
+TN America/Chicago 35.3 35.7 -180 -85.15
+TN America/Chicago 35.7 90 -180 -84.85
+TX America/Denver -90 90 -180 -104.9
+BC America/Dawson_Creek 55.0 90 -122.3 180
+BC America/Dawson_Creek 56.5 90 -124.5 180
+BC America/Edmonton -90 50.9 -116.35 180
+BC America/Edmonton 50.9 51.9 -117.4 180
+NL America/Goose_Bay 52.0 90 -180 -57.5
+NU America/Edmonton -90 90 -180 -102
+NU America/Winnipeg -90 90 -102 -85
+ON America/Winnipeg -90 90 -180 -90.0
+QC America/Halifax -90 48.5 -63.5 180
+QC America/Blanc-Sablon 50.0 90 -59.9 180
+SK America/Edmonton -90 90 -180 -109.8"""
+
+
+# ---- the places ----
+def degrees(value, most):
+    """A latitude or a longitude, None if it is none."""
+    try:
+        number = float(plain(value).replace(",", "."))
+    except ValueError:
+        return None
+    return number if abs(number) <= most else None
+
+
+def grid_square(text):
+    """The first grid square in a text, FN31 or FN31pr, and the latitude and longitude of its middle; "" and None without one."""
+    m = re.search(r"\b([A-R])([A-R])(\d)(\d)(?:([A-X])([A-X]))?\b", text, re.I)
+    if not m:
+        return "", None
+    lon, lat = ((ord(m[i].upper()) - 65) * 10 + int(m[i + 2]) + ((ord(m[i + 4].upper()) - 64.5) / 24 if m[5] else 0.5) for i in (1, 2))
+    return m[0], (lat - 90, lon * 2 - 180)
+
+
+def degrees_from(rings, lat, lon):
+    """How many degrees a place is from an outline, 0 inside of it: of an odd number of its rings.  9 if it is far away."""
+    x, y, inside, near, narrow = lon * 100, lat * 100, False, 900 ** 2, math.cos(math.radians(lat)) ** 2
+    for ring in rings:
+        columns, rows = ring[::2], ring[1::2]
+        if not (min(rows) - 100 < y < max(rows) + 100 and min(columns) - 300 < x < max(columns) + 300):
+            continue
+        for x0, y0, x1, y1 in zip(columns, rows, columns[1:], rows[1:]):
+            if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
+                inside = not inside
+            east, north = x1 - x0, y1 - y0
+            part = ((x - x0) * east * narrow + (y - y0) * north) / (east * east * narrow + north * north or 1)
+            part = min(1, max(0, part))
+            near = min(near, (x0 + part * east - x) ** 2 * narrow + (y0 + part * north - y) ** 2)
+    return 0 if inside else math.sqrt(near) / 100
+
+
+def region(maps, names, lat, lon, likely):
+    """In which of these countries or states a place is: a likely one, if the outlines are not exact enough to deny it, or the one
+    it is in, or the nearest within a degree; "" if there is none.  Some have no outline, tiny ones as Monaco, and those that the
+    data count to another country, as Reunion: they are round their middle."""
+    far = {name: degrees_from(maps["outline"][name], lat, lon) for name in names}
+    for name in likely:
+        if name in maps["middle"] and not maps["outline"].get(name):
+            far[name] = 0 if angle_between((lat, lon), maps["middle"][name]) < ROUND else 9
+    said = [name for name in likely if far.get(name, 9) <= NEAR]
+    nearest = min(far, key=far.get)
+    return said[0] if said else nearest if far[nearest] <= 1 else ""
+
+
+def iso_code(country):
+    """The code of a country for its name, or for its code; "" if there is none."""
+    text = plain(country).upper()
+    return {"UK": "GB", "EL": "GR"}.get(text, text) if len(text) == 2 else ISO_CODES.get(country_name(text), "")[:2]
+
+
+def state_code(maps, country, text):
+    """The two letters of a state of the USA or a province of Canada, "" if the text names none."""
+    text = plain(text).upper()
+    return next((code for name, code in maps["names"].get(country, {}).items() if text in (code, name.upper())), "")
+
+
+def town_name(value):
+    """The name of a town, with small letters if it has come without any."""
+    text = person(value)
+    return text.title() if text.isupper() else text
+
+
+def located(maps, at, town, countries, states, sure=True):
+    """A place whose latitude and longitude are known.  countries, states: codes, what is said about it; the map has a say as well."""
+    countries = [code for code in countries if code in maps["middle"]]
+    country = region(maps, [name for name in maps["outline"] if "-" not in name], *at, countries) or next(iter(countries), "")
+    inside = [name for name in maps["outline"] if name.startswith(country + "-")]
+    state = region(maps, inside, *at, [f"{country}-{code}" for code in states])[3:] if inside else ""
+    return Place(*at, town, country, state, sure)
+
+
+def own_place(settings, maps):
+    """Where the hotspot is, as its own settings say.  The name of the town may have a state and a grid square behind it, as in
+    "Newington, CT FN31pr"."""
+    def info(key):
+        for file in (WPSD_HOST, MMDVMHOST):
+            ini = settings.ini(file)
+            for section in sorted(ini.sections(), key=lambda name: name != "Info"):
+                if host_value(ini, section, key):
+                    return host_value(ini, section, key)
+        return ""
+    text, at = info("Location"), (degrees(info("Latitude"), 90), degrees(info("Longitude"), 180))
+    square, middle = grid_square(text)
+    if None in at or at == (0, 0):              # so they are shipped
+        at = middle
+    if not at:
+        raise Problem("SET YOUR LOCATION", "Latitude and Longitude are missing in the settings of the hotspot")
+    town, *others = (part.strip() for part in re.split(r"[,;/]", text.replace(square, " ") if square else text))
+    states = [(country, state_code(maps, country, other)) for country in maps["names"] for other in others]
+    states = [(country, code) for country, code in states if code]
+    countries = [country for country, _ in states] + [iso_code(part) for part in (*others, info("Description"))]
+    return located(maps, at, town_name(town) or square or "Hotspot", countries, [code for _, code in states])
+
+
+def part_of(answer, *keys):
+    """A value deep in an answer, None if the way to it is not there."""
+    for key in keys:
+        answer = answer.get(key) if isinstance(answer, dict) else None
+    return answer
+
+
+def from_hamdb(answer):
+    """What HamDB says about somebody: latitude, longitude, town, state, country; None if it does not know the callsign."""
+    if plain(part_of(answer, "hamdb", "messages", "status")).upper() != "OK":
+        return None
+    return [plain(part_of(answer, "hamdb", "callsign", key)) for key in ("lat", "lon")] + [
+        person(part_of(answer, "hamdb", "callsign", key)) for key in ("addr2", "state", "country")]
+
+
+def from_callook(answer):
+    """The same from callook.info."""
+    if plain(part_of(answer, "status")).upper() != "VALID":
+        return None
+    m = re.match(r"(.*?),? +([A-Z]{2}) +\d", plain(part_of(answer, "address", "line2")))
+    return [plain(part_of(answer, "location", key)) for key in ("latitude", "longitude")] + ([m[1], m[2]] if m else ["", ""]) + ["US"]
+
+
+def position(found):
+    """Latitude and longitude in such an answer, or None."""
+    at = (degrees(found[0], 90), degrees(found[1], 180)) if found else (None, None)
+    return None if None in at or at == (0, 0) else at
+
+
+def ask_registries(settings, call):
+    """Ask HamDB, which has many countries, and if that has no position callook.info, which has the USA only."""
+    known, problem = None, None
+    for name, read in (("hamdb", from_hamdb), ("callook", from_callook)):
+        url = settings.get("globe", name, REGISTRIES[name])
+        if url.lower() == "off" or name == "callook" and call[:1] not in "AKNW":
+            continue
+        try:
+            found = read(request(url.replace("{call}", call), "GET", None, {"User-Agent": "hotspot"}, settings.left(4)))
+        except Problem as error:
+            problem = error
+            log(f"where {call} is: {error}", syslog.LOG_WARNING)
+            continue
+        if position(found):
+            return found
+        known = known or found
+    if problem and not known:                   # not the same as nobody knowing it
+        raise problem
+    return known
+
+
+def looked_up(settings, call):
+    """The same, but they are not asked about one callsign twice a day.  Kept in /run, so nothing is written to the card."""
+    path, now = settings.path(PLACES), time.time()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            known = {name: (when, found) for name, (when, found) in json.load(fh).items() if 0 <= now - when < PLACES_AGE}
+    except (OSError, ValueError, TypeError, AttributeError):
+        known = {}
+    if call not in known:
+        known[call] = now, ask_registries(settings, call)
+        try:
+            with open(path + ".new", "w", encoding="utf-8") as fh:
+                json.dump(dict(sorted(known.items(), key=lambda item: -item[1][0])[:PLACES_ROOM]), fh)
+            os.replace(path + ".new", path)
+        except OSError as error:                # not root
+            log(f"not kept: {error}", syslog.LOG_WARNING)
+    return known[call][1]
+
+
+def from_hamdb_name(answer):
+    """The name, state and country HamDB has for a callsign; None if it does not know it."""
+    if plain(part_of(answer, "hamdb", "messages", "status")).upper() != "OK":
+        return None
+    who = part_of(answer, "hamdb", "callsign")
+    name = " ".join(part for part in (plain(part_of(who, "fname")), plain(part_of(who, "name"))) if part)
+    return [person(name), plain(part_of(who, "state")).upper(), plain(part_of(who, "country")).upper()]
+
+
+def asked_name(settings, call):
+    """Name, state and country of a callsign as HamDB has them, kept for a day in /run like the places.  Pi-Star
+    sends no name and no country with its last heard list: the callers would have none, nor a flag."""
+    path, now = settings.path(CALLERS), time.time()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            known = {name: (when, found) for name, (when, found) in json.load(fh).items() if 0 <= now - when < CALLERS_AGE}
+    except (OSError, ValueError, TypeError, AttributeError):
+        known = {}
+    if call not in known:
+        url, found = settings.get("globe", "hamdb", REGISTRIES["hamdb"]), None
+        if url.lower() != "off":
+            try:
+                found = from_hamdb_name(request(url.replace("{call}", call), "GET", None, {"User-Agent": "hotspot"}, settings.left(4)))
+            except Problem as error:
+                log(f"who {call} is: {error}", syslog.LOG_WARNING)
+        known[call] = now, found
+        try:
+            with open(path + ".new", "w", encoding="utf-8") as fh:
+                json.dump(dict(sorted(known.items(), key=lambda item: -item[1][0])[:CALLERS_ROOM]), fh)
+            os.replace(path + ".new", path)
+        except OSError as error:                # not root
+            log(f"not kept: {error}", syslog.LOG_WARNING)
+    return known[call][1] or ["", "", ""]
+
+
+def caller_place(settings, maps, call):
+    """Where a caller is: where the registries say, or else in the middle of the state or the country the dashboard names."""
+    try:
+        entries = newest_first(heard(settings, 50))
+    except Problem as problem:                  # the callsign may be enough
+        log(f"where {call} is: {problem}", syslog.LOG_WARNING)
+        entries = []
+    # the field on the screen has room for ten letters, so a long callsign comes without its end
+    about = next((entry for entry in entries if plain(entry.get("callsign")).upper()[:max(10, len(call))] == call), {})
+    parts = re.split(r"[^A-Z0-9]+", call)
+    home = max((part for part in parts if re.search(r"\d", part)), key=len, default="")
+    try:
+        found = looked_up(settings, home) if home else None
+    except Problem:
+        found = None
+    town, state, country = found[2:] if found else ("", "", "")
+    texts = state, plain(about.get("state")), plain(about.get("country"))       # that may be Alaska
+    countries = [iso_code(country), iso_code(about.get("country_code")), iso_code(about.get("country"))]
+    countries = [text.upper() for text in texts if text.upper() in TERRITORIES and "US" in countries] + [code for code in countries if code]
+    states = {country: [state_code(maps, country, text) for text in texts] for country in maps["names"]}
+    town = town_name(about.get("city")) or town_name(town)
+    if position(found):                         # with another prefix in front of the callsign it is not at home
+        return located(maps, position(found), town, countries, sum(states.values(), []), sure=home == parts[0])
+    for country in countries:
+        state = next(filter(None, states.get(country, ())), "")
+        middle = maps["middle"].get(f"{country}-{state}") or maps["middle"].get(country)
+        if middle:
+            return Place(*middle, town, country, state, False)
+    raise Problem("PLACE NOT KNOWN", f"{call}: neither the registries nor the dashboard name a country")
+
+
+class Chart:
+    """One of the maps: where a place is on it, and how high the sun is there.  The formulas of tools/fb2_earth.py."""
+
+    def __init__(self, lat, lon, size, x, y, reach=0):
+        """lat, lon: of its middle, which is at x, y.  size: pixels of a radian; of a globe its radius, and reach how many degrees
+        its rim is from the middle."""
+        self.lat, self.lon, self.size, self.x, self.y, self.reach = lat, lon, size, x, y, reach
+
+    def turned(self, lat, lon):
+        """The direction of a place, or of the sun, as seen in the middle of the map: to the right, upwards, and towards us."""
+        lat, lat0, east = (math.radians(angle) for angle in (lat, self.lat, lon - self.lon))
+        return (math.cos(lat) * math.sin(east),
+                math.cos(lat0) * math.sin(lat) - math.sin(lat0) * math.cos(lat) * math.cos(east),
+                math.sin(lat0) * math.sin(lat) + math.cos(lat0) * math.cos(lat) * math.cos(east))
+
+    def spot(self, direction):
+        """Column and row of a direction, and how many degrees it is from the middle.  What is behind the globe goes to its rim."""
+        right, up, out = direction
+        flat = math.hypot(right, up) or 1e-12
+        angle = math.atan2(flat, out)
+        far = math.sin(min(math.pi / 2, angle * 90 / self.reach)) if self.reach else 2 * math.sin(angle / 2)
+        return self.x + right * far * self.size / flat, self.y - up * far * self.size / flat, math.degrees(angle)
+
+    def sun_height(self, sun, x, y):
+        """The sine of how high the sun is over what is at x, y.  sun: its direction, from turned()."""
+        right, up = x - self.x, self.y - y
+        far = math.hypot(right, up) or 1e-9
+        if self.reach:
+            angle = math.asin(min(1, far / self.size)) * self.reach / 90
+        else:
+            angle = 2 * math.asin(min(1, far / self.size / 2))
+        return (right * sun[0] + up * sun[1]) * math.sin(angle) / far + math.cos(angle) * sun[2]
+
+    def scale(self):
+        """Pixels of a degree, in the middle."""
+        return math.radians(self.size) * (90 / self.reach if self.reach else 1)
+
+
+def angle_between(one, other):
+    """Of two places, in radians."""
+    (lat, lon), (lat2, lon2) = (map(math.radians, place[:2]) for place in (one, other))
+    part = math.sin((lat2 - lat) / 2) ** 2 + math.cos(lat) * math.cos(lat2) * math.sin((lon2 - lon) / 2) ** 2
+    return 2 * math.asin(min(1, math.sqrt(part)))
+
+
+# ---- the arc ----
+def on_arc(one, control, other, part):
+    """A place on the arc: part 0 is one end, 1 the other."""
+    return [(1 - part) ** 2 * a + 2 * part * (1 - part) * c + part ** 2 * b for a, c, b in zip(one, control, other)]
+
+
+def bend(chart, mine, theirs, one, other):
+    """The point the arc bends towards; the middle of the arc is half as far from the straight line.  On the globe it lies over
+    the shortest way on the Earth, on a map it goes up."""
+    (x0, y0), (x1, y1) = one, other
+    middle, long = ((x0 + x1) / 2, (y0 + y1) / 2), math.hypot(x1 - x0, y1 - y0)
+    way, wanted = (y1 - y0, x0 - x1) if x1 > x0 else (y0 - y1, x1 - x0), 0.16 * long
+    if chart.reach:
+        half = [a + b for a, b in zip(*(chart.turned(*place[:2]) for place in (mine, theirs)))]
+        over = [a - b for a, b in zip(chart.spot(half), middle)]
+        if math.hypot(*over) > 2:
+            way, wanted = over, min(0.35 * long, max(0.18 * long, math.hypot(*over)))
+    control = [a + 2 * wanted * b / (math.hypot(*way) or 1) for a, b in zip(middle, way)]
+    # no further than that the middle of the arc is still on the screen
+    return [round(min(max(at, 24 - a), 2 * (size - 12) - a)) for at, a, size in zip(control, middle, (WIDE, HIGH))]
+
+
+def ends_and_bend(chart, mine, theirs):
+    """The arc on a map: its two ends, no nearer to the edge of the screen than their rings are wide, and what it bends towards."""
+    ends = [[min(max(round(at), 11), size - 11) for at, size in zip(chart.spot(chart.turned(*place[:2])), (WIDE, HIGH))]
+            for place in (mine, theirs)]
+    return ends, bend(chart, mine, theirs, *ends)
+
+
+def along_arc(ends, control):
+    return [on_arc(ends[0], control, ends[1], n / 32) for n in range(33)]
+
+
+def shared(one, other):
+    """How many pixels two boxes have in common.  A box: left, top, width, height."""
+    wide, high = (min(one[i] + one[i + 2], other[i] + other[i + 2]) - max(one[i], other[i]) for i in (0, 1))
+    return max(0, wide) * max(0, high)
+
+
+def hides(box, places):
+    """How many of some places a box hides."""
+    left, top, wide, high = box
+    return sum(left - 3 < x < left + wide + 3 and top - 3 < y < top + high + 3 for x, y in places)
+
+
+def mark(end):
+    """The box around the ring at an end of the arc."""
+    return end[0] - 10, end[1] - 10, 20, 20
+
+
+def banners(ends, control):
+    """What it costs to have the banner somewhere, by how much of the arc and of its ends it hides: its top -> the price."""
+    arc = along_arc(ends, control)
+    boxes = {top: (BANNER[0], top, *BANNER[1:]) for top in BANNER_TOPS}
+    return {top: BANNER_TOPS[top] + 8 * hides(box, arc) + 2 * sum(shared(box, mark(end)) for end in ends) for top, box in boxes.items()}
+
+
+# ---- the map ----
+def choose_map(maps, mine, theirs):
+    """The map for a contact: a state or a province if both are in the same one, the USA or Canada with their states if both are
+    there, another country if both are in it, and the globe for all others.  Returns whether it is a country alone, the number of
+    its picture, its chart, its two colours, and its letters."""
+    names, country = [], mine.country if mine.country == theirs.country else ""
+    if country in maps["names"]:
+        names += [("alone", f"{country}-{mine.state}")] if mine.state and mine.state == theirs.state else []
+        names += [("states", name) for name in maps["states"] if name.startswith(country)]
+    elif country:
+        names.append(("alone", country))
+    for kind, name in names:
+        if name in maps[kind]:
+            lat, lon, size, x, y, *colours, letters = maps[kind][name]
+            chart = Chart(lat, lon, size, x, y)
+            spots = [chart.spot(chart.turned(*place[:2])) for place in (mine, theirs)]
+            if all(-6 < x < WIDE + 6 and -6 < y < HIGH + 6 and far < 90 for x, y, far in spots):
+                number = len(maps["sides"]) + list(maps["states"]).index(name) if kind == "states" else 0
+                return kind == "alone", number, chart, colours or [0, 0], letters
+
+    (reach, radius, x, y), choices = maps["globe"], []
+    for number, (lat, lon, letters) in enumerate(maps["sides"]):
+        # the nearer the rim one of them would be the worse, and people are used to their own half of the Earth in the middle;
+        # and there has to be a place for the banner
+        chart, far = Chart(lat, lon, radius, x, y, reach), max(math.degrees(angle_between((lat, lon), place)) for place in (mine, theirs))
+        price = far + 2 * max(0, far - 85) + (18 if lat * mine.lat < 0 else 0) + min(banners(*ends_and_bend(chart, mine, theirs)).values()) / 4
+        choices.append((price, number, chart, letters))
+    _, number, chart, letters = min(choices, key=lambda choice: choice[:2])
+    return False, number, chart, [0, 0], letters
+
+
+# ---- day and night ----
+def sun_over(now):
+    """Where the sun is overhead, latitude and longitude, to a few hundredths of a degree: by the short formulas of the Astronomical
+    Almanac."""
+    days = now / 86400 - 10957.5                # since noon of 1 January 2000
+    middle, way = 280.460 + 0.9856474 * days, math.radians(357.528 + 0.9856003 * days)
+    along, tilt = math.radians(middle + 1.915 * math.sin(way) + 0.020 * math.sin(2 * way)), math.radians(23.439)
+    east = math.degrees(math.atan2(math.cos(tilt) * math.sin(along), math.cos(along)))
+    turned = 280.46062 + 360.98564737 * days
+    return math.degrees(math.asin(math.sin(tilt) * math.sin(along))), (east - turned + 180) % 360 - 180
+
+
+def parts_above(points, level):
+    """Where a row of the map is brighter than that: from where to where, for every such part.  points: columns, and how bright it
+    is there."""
+    out, begin = [], points[0][0] if points[0][1] > level else None
+    for (x0, light0), (x1, light1) in zip(points, points[1:]):
+        if (light0 > level) != (light1 > level):
+            x = x0 + (x1 - x0) * (level - light0) / (light1 - light0)
+            if begin is None:
+                begin = x
+            else:
+                out.append((begin, x))
+                begin = None
+    return out + ([(begin, points[-1][0])] if begin is not None else [])
+
+
+def shades(points, start, stop):
+    """The twilight from one column to another, a letter for every CELL pixels: SHADES[8 x how dark it is at its left + at its
+    right], from 0 to DARKEST.  How dark it is somewhere is the mean of a few pixels there: at the rim of the globe each of them
+    is another one."""
+    dark, rest = [], list(points)
+    for n in range(math.ceil((stop - start) / CELL) + 1):
+        light = 0
+        for x in range(start + CELL * n - 4, start + CELL * n + 5, 2):
+            x = min(max(x, points[0][0]), points[-1][0])
+            while len(rest) > 2 and rest[1][0] < x:
+                rest.pop(0)
+            (x0, light0), (x1, light1) = rest[:2]
+            part = min(1, max(0, light0 + (light1 - light0) * (x - x0) / (x1 - x0)))
+            light += part * part * (3 - 2 * part) / 5
+        dark.append(round(DARKEST * (1 - light)))
+    return "".join(SHADES[8 * one + other] for one, other in zip(dark, dark[1:])).rstrip(SHADES[0])
+
+
+def day_in_row(points):
+    """Where it is day in a row of the map: from, to, the twilight that begins at from, where more of it begins, and that, which ends
+    at to.  If from is not less than to it is day on both sides, and night between them; to 0: it is night everywhere.  points:
+    columns, and how bright it is there: up to 0 it is night, from 1 on day."""
+    left, right = points[0][0], points[-1][0]
+    day, bright = parts_above(points, 0), parts_above(points, 1)
+    if not day:
+        return 0, 0, "", 0, ""
+    begin, end = max(day, key=lambda part: part[1] - part[0])
+    both = len(day) > 1 and day[0][0] == left and day[-1][1] == right
+    if both:
+        begin, end = day[-1][0], day[0][1]
+        clear, dim = max((x0 for x0, x1 in bright if x1 == right), default=right), min((x1 for x0, x1 in bright if x0 == left), default=left)
+    else:
+        inside = [part for part in bright if begin <= part[0] and part[1] <= end]
+        clear, dim = (inside[0][0], inside[0][1]) if inside else (end, end)
+        if dim - clear < 2 * CELL:              # hardly anything between the two: in one piece
+            clear = dim = end
+    begin, end, first = round(begin), round(end), left if both else begin
+    if not both and begin >= end:
+        return 0, 0, "", 0, ""
+    start = max(round(first), end - CELL * math.ceil((end - dim) / CELL))       # so that it ends where the night begins
+    return begin, end, shades(points, begin, clear), start, shades(points, start, end) if dim < end else ""
+
+
+def daylight(chart, alone, now):
+    """Where it is day on a map, for the screen: the kind of map, and the text that says it for every band of rows."""
+    sun, wide = chart.turned(*sun_over(now)), min(8, 45 / chart.scale())        # half of the twilight, in degrees
+    dark, clear = (math.sin(math.radians(-4 + side * wide)) for side in (-1, 1))
+    edge, bands = GLOBE_LEFT if chart.reach else 0, []
+    parts = [math.sin(n * math.pi / 30) if chart.reach else n / 15 for n in range(-15, 16)]     # closer together at the rim
+    for y in range(BAND // 2, HIGH, BAND):
+        half = WIDE / 2
+        if chart.reach:                         # above and below the globe it is as at its top and bottom
+            y = min(max(y, chart.y - chart.size + 3), chart.y + chart.size - 3)
+            half = math.sqrt(chart.size ** 2 - (y - chart.y) ** 2)
+        points = [(x, (chart.sun_height(sun, x, y) - dark) / (clear - dark)) for x in (WIDE / 2 + half * part for part in parts)]
+        begin, end, one, start, other = day_in_row(points)
+        if points[0][1] >= 1 and not one and begin == round(points[0][0]):
+            begin = edge                        # with the light round the globe
+        if points[-1][1] >= 1 and not other and end == round(points[-1][0]):
+            end = WIDE - edge
+        bands.append(f"{begin:03d}{end:03d}{one}/" + (f"{start:03d}{other}" if other else "") + "/")
+    both = BOTH if alone else GLOBE if chart.reach else STATES
+    if set(bands) == {f"{edge:03d}{WIDE - edge:03d}//"}:
+        return DAY if alone else both, ALL_DAY
+    if set(bands) == {"000000//"}:
+        return NIGHT if alone else both, ALL_NIGHT
+    return both, "".join(bands)
+
+
+# ---- what stands beside the arc ----
+def arrange(ends, control, wide, high):
+    """Where the banner and the labels go, so that they hide little of the arc and nothing of each other.  wide, high: of the
+    labels of both ends and of the distance.  Returns the top of the banner, and the boxes of the labels."""
+    arc, marks = along_arc(ends, control), [mark(end) for end in ends]
+
+    def beside(end):
+        """Places for the middle of an end's label, and what they cost: beside it, above and below it, and the same further away."""
+        x, y = ends[end]
+        for far in (13, 34):
+            for n, (across, down) in enumerate(((1, 0), (-1, 0), (0, -1), (0, 1), (1, -1), (1, 1), (-1, -1), (-1, 1))):
+                yield n + (far > 13) * 25, x + across * (far + wide[end] / 2), y + down * (far + high[end] / 2)
+
+    def along():
+        """And for that of the distance: in the middle of the arc, as near to it as can be, or above and below it if it is short."""
+        for part in (0.5, 0.43, 0.57, 0.36, 0.64, 0.29, 0.71):
+            yield (abs(part - 0.5) * 100, *on_arc(ends[0], control, ends[1], part))
+        for cost, far in ((24, 28), (34, 56)):
+            for down in (-far, far):
+                yield cost, arc[16][0], arc[16][1] + down
+    best = None
+    for top, price in banners(ends, control).items():
+        banner, choices = (BANNER[0], top, *BANNER[1:]), []
+        for n, places in enumerate((beside(0), beside(1), along())):
+            fit = []
+            for cost, x, y in places:           # at the edge of the screen it is moved, which costs as many points as pixels
+                left = min(max(x - wide[n] / 2, 4), WIDE - 4 - wide[n])
+                down = min(max(y - high[n] / 2, 4), HIGH - 4 - high[n])
+                box = [round(left), round(down), wide[n], high[n]]
+                cost += abs(left + wide[n] / 2 - x) + abs(down + high[n] / 2 - y)
+                fit.append((cost + shared(banner, box) + sum(shared(ring, box) for ring in marks) + (6 * hides(box, arc) if n < 2 else 0), box))
+            choices.append(sorted(fit)[:7])
+        for one, other, middle in itertools.product(*choices):
+            cost = price + one[0] + other[0] + middle[0] + 2 * (
+                shared(one[1], other[1]) + shared(one[1], middle[1]) + shared(other[1], middle[1]))
+            if best is None or cost < best[0]:
+                best = cost, top, [one[1], other[1], middle[1]]
+    return best[1:]
+
+
+# ---- distance and time ----
+def distance_text(settings, mine, theirs):
+    """How far it is, in miles or kilometres, as [globe] units says, or else as people count in the country of the hotspot.  Not
+    more exact than the place of the caller is known."""
+    unit = settings.get("globe", "units").strip().lower() or ("mi" if mine.country in MILES_IN else "km")
+    if unit not in ("mi", "km"):
+        raise Problem("CHECK THE CONF", f"[globe] units={unit}: mi or km")
+    far = angle_between(mine, theirs) * EARTH / (MILE if unit == "mi" else 1)
+    if not theirs.sure and far >= 1:
+        far = round(far, 1 - math.floor(math.log10(far)))
+    return ("" if theirs.sure else "~") + (f"{far:.1f}" if far < 9.95 else f"{far:,.0f}") + " " + unit.upper()
+
+
+def zone_of(place, now):
+    """The time zone somebody lives in, "" if that is not to be found out.  If only the state or the country is known, all of it
+    must have the same time now, as Germany, which has two zones on paper."""
+    lat, lon = place[:2]
+    if place.country in ("US", "CA"):
+        parts = [line.split() for line in ZONE_PARTS.split("\n") if line.startswith(place.state + " ")]
+        most = next((line.split()[0] for line in STATE_ZONES.split("\n") if place.state in line.split()[1:]), "")
+        for _, zone, *box in parts if place.sure else ():
+            south, north, west, east = map(float, box)
+            if south < lat < north and west < lon < east:
+                return zone
+        zones = [most] + [zone for _, zone, *_ in parts]
+    else:
+        try:
+            with open(f"{ZONES}/zone.tab", encoding="utf-8") as fh:
+                rows = [line.rstrip("\n").split("\t") for line in fh if line.count("\t") >= 2 and not line.startswith("#")]
+        except OSError:
+            rows = []
+
+        def far(row):
+            """From the town of a zone, which is in the second column as +5215+02100: latitude and longitude."""
+            found = re.fullmatch(r"([+-])(\d\d)(\d\d)(?:\d\d)?([+-])(\d{3})(\d\d)(?:\d\d)?", row[1])
+            return angle_between([int(found[i] + "1") * (int(found[i + 1]) + int(found[i + 2]) / 60) for i in (1, 4)], place) if found else 9
+        there = sorted((row for row in rows if row[0] == place.country), key=far)
+        if there and place.sure and far(there[0]) > OVERSEAS:   # Guadeloupe has not the time of Paris, but that of its neighbours
+            there = [min(rows, key=far)]
+        zones = [row[2] for row in there] or [""]
+    return zones[0] if place.sure or len({minutes_ahead(zone, now) for zone in zones}) == 1 else ""
+
+
+def minutes_ahead(zone, now):
+    """How far a time zone is ahead of UTC at a moment, None if this system does not know the zone."""
+    if not zone or not os.path.isfile(f"{ZONES}/{zone}"):       # the C library takes an unknown one for UTC
+        return None
+    before = os.environ.get("TZ")
+    os.environ["TZ"] = zone
+    time.tzset()
+    try:
+        return time.localtime(now).tm_gmtoff // 60
+    finally:
+        if before is None:
+            del os.environ["TZ"]
+        else:
+            os.environ["TZ"] = before
+        time.tzset()
+
+
+# ---- all of it ----
+def read_maps(settings):
+    try:
+        with open(settings.path(MAPS), encoding="ascii") as fh:
+            return json.load(fh)
+    except (OSError, ValueError) as error:
+        raise Problem("NO MAPS", f"{MAPS}: {error}; neon-ultra-install.sh puts it there") from None
+
+
+def place_name(maps, place):
+    """What the label of a caller says: the town, or else the state or the country."""
+    states = {code: name for name, code in maps["names"].get(place.country, {}).items()}
+    countries = {code: name.title() for name, code in reversed(list(ISO_CODES.items()))}
+    return ("" if place.sure else "~") + (place.town or states.get(place.state) or countries.get(place.country, place.country))
+
+
+def contact(settings, call):
+    """The map with the hotspot and a caller: what to write into the fields of the page, and the same in words."""
+    maps = read_maps(settings)
+    return between(settings, maps, call, own_place(settings, maps), caller_place(settings, maps, call), time.time())
+
+
+def between(settings, maps, call, mine, theirs, now):
+    """The same for two places at a moment."""
+    alone, picture, chart, colours, letters = choose_map(maps, mine, theirs)
+    kind, sun = daylight(chart, alone, now)
+    ends, control = ends_and_bend(chart, mine, theirs)
+    way = along_arc(ends, control)
+    long = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(way, way[1:]))
+
+    zone, here = zone_of(theirs, now), int(local_now().utcoffset().total_seconds()) // 60
+    there = minutes_ahead(zone, now)
+    clocks = there not in (None, here)
+    towns = [name[:TOWN_ROOM].strip() for name in (mine.town, place_name(maps, theirs))]
+    far = distance_text(settings, mine, theirs)
+    wide = [max(7 * len(town) + 10, 65 if clocks else 0) for town in towns] + [11 * len(far) + 12]
+    banner, labels = arrange(ends, control, wide, [CHIP_HIGH + CLOCK_HIGH * clocks] * 2 + [FAR_HIGH])
+
+    values = [maps["number"], kind, picture, *colours, *ends[0], *ends[1], *(at + CURVE for at in control),
+              min(240, max(1, round(long / 2))), int(theirs.sure), banner, *(value for box in labels for value in box[:3]),
+              there - here + LATER if clocks else 0]
+    numbers = "".join(f"{value:0{digits}d}" for value, digits in zip(values, MAP_NUMBERS.values()))
+    said = (f"{call}: {far} from {towns[0]}; {towns[1]}, {(theirs.state + ' ' + theirs.country).strip()}, at {theirs.lat:.2f}, "
+            f"{theirs.lon:.2f}{'' if theirs.sure else ', roughly'}; time zone {zone or 'not known'}")
+    return {"numbers": numbers, "letters": letters, "sun": sun, "mine": towns[0], "theirs": towns[1], "far": far}, said
+
+
+def show_contact(settings, fields):
+    """Write it on the page Map, long texts in pieces."""
+    for what, text in fields.items():
+        name = f"{MAP_PAGE}.{MAP_FIELDS[what]}"
+        accents = MAP_LETTERS if what == "letters" else LETTERS if what in ("mine", "theirs") else ""
+        show(settings, name, text[:PIECE], PIECE, True, accents)
+        time.sleep(PAUSE)
+        for begin in range(PIECE, len(text), PIECE):
+            send(settings, f'{name}.txt+="{text[begin:begin + PIECE]}"', f"{name} + {text[begin:begin + PIECE]}", True)
+            time.sleep(PAUSE)
+
+
+def in_row(settings, row, call):
+    """The callsign that was tapped, or if none is given the one in this row now."""
+    if call:
+        return call
+    people = last_callers(settings, heard(settings, 20), time.time())
+    if len(people) < row:
+        raise Problem("NO CALLER", f"there is nobody in row {row}")
+    return people[row - 1]["call"]
+
+
+def tap_row(settings, words, turn):
+    """A tap on a row of Last Callers: the map, or why there is none.  Nothing if something else has been tapped since."""
+    row = next((int(word) for word in words[1:2] if word in map(str, range(1, ROWS + 1))), None)
+    answer, good = attempt(lambda: contact(settings, in_row(settings, *understand(words)[1:])))
+    if row is None or not turn.newest():
+        return
+    if good:
+        show_contact(settings, answer[0])
+        log(answer[1])
+    else:
+        show(settings, f"{MAP_PAGE}.{MAP_FIELDS['say']}", answer, SAY_ROOM)
+        time.sleep(PAUSE)
+    name, value = f"{MAP_PAGE}.{MAP_FIELDS['go']}", row if good else row + REFUSED
+    send(settings, f"{name}.val={value}", f"{name} = {value}", quiet=True)
+
+
+# ------------------------------------------------------------------ again and again ----
+def add_loop(parser):
+    """The options --once and --loop."""
+    def seconds(text):
+        if int(text) < 5:
+            raise argparse.ArgumentTypeError("5 or more")
+        return int(text)
+    often = parser.add_mutually_exclusive_group()
+    often.add_argument("--once", action="store_true", help="once, as without any option")
+    often.add_argument("--loop", type=seconds, metavar="SECONDS", help="again and again, in the background; 5 or more")
+
+
+def for_good(options, seconds, pid_file, what, work):
+    """Do `work` again and again, in the background.  It gets the number of the round and returns what to log."""
+    if not options.stay:
+        background()
+        try:                                    # systemd learns from it which process to watch
+            with open(settings_for(options).path(pid_file), "w", encoding="ascii") as fh:
+                fh.write(f"{os.getpid()}\n")
+        except OSError as error:                # not root
+            log(f"no PID file: {error}", syslog.LOG_WARNING)
+    before = None
+    for turn in itertools.count():
+        begin, level = time.monotonic(), syslog.LOG_INFO
+        try:
+            news = work(turn)
+        except Problem as problem:              # it may be gone the next time
+            news, level = f"{what}: {problem}", syslog.LOG_ERR
+        except Exception:
+            news, level = traceback.format_exc(), syslog.LOG_ERR
+        if news != before:                      # not the same line all day
+            log(news, level)
+        before = news
+        time.sleep(max(1, begin + seconds - time.monotonic()))
+
+
+# ----------------------------------------------------------------- the proxy ----
+CALL = b"\x2a\xf1sudo neon-ultra tap "          # how a command for us begins on the line
+LONGEST = 100                                   # one that goes on for longer is none
+
+
+class Sieve:
+    """Takes the commands for us out of what the screen sends.  Everything else goes through."""
+
+    def __init__(self):
+        self.held = b""                         # may become one of ours
+
+    def feed(self, data):
+        """Returns what goes to the host, and the commands."""
+        rest, through, commands = self.held + data, b"", []
+        while rest:
+            if not rest.startswith(CALL[:len(rest)]):
+                n = max(1, rest.find(CALL[:1], 1) if CALL[:1] in rest[1:] else len(rest))
+                through, rest = through + rest[:n], rest[n:]
+                continue
+            end = rest.find(END, len(CALL), LONGEST)
+            if end < 0 and len(rest) < LONGEST:
+                break
+            if end < 0:
+                through, rest = through + rest[:1], rest[1:]
+                continue
+            commands.append(rest[len(CALL):end].decode("ascii", "replace"))
+            rest = rest[end + len(END):]
+        self.held = rest
+        return through, commands
+
+    def give_up(self):
+        """Nothing more has come: it was not one of ours."""
+        held, self.held = self.held, b""
+        return held
+
+
+def serial_port(path, baud):
+    fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    tty.setraw(fd)
+    mode = termios.tcgetattr(fd)
+    mode[2] = mode[2] & ~termios.CRTSCTS | termios.CLOCAL | termios.CREAD
+    mode[4] = mode[5] = getattr(termios, f"B{baud}")
+    termios.tcsetattr(fd, termios.TCSANOW, mode)
+    return fd
+
+
+def tell_systemd():
+    """Tell systemd that the port is there, so that it starts the driver of the screen after that."""
+    address = os.environ.pop("NOTIFY_SOCKET", "")
+    if address:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+            sock.sendto(b"READY=1", "\0" + address[1:] if address.startswith("@") else address)
+
+
+def proxy(options):
+    """Pass everything on between the screen and a port of our own, which the driver of the screen uses instead, and
+    start our commands.  It ends when the screen is gone; systemd starts it again."""
+    settings = settings_for(options)
+    screen, name = settings.get("proxy", "Screen"), settings.get("proxy", "Port", "/dev/ttyNeonUltra")
+    if not screen:
+        raise Problem("NO SCREEN", "[proxy] Screen: the port the screen is on")
+    baud = settings.get("proxy", "Baud", "9600")
+    if not hasattr(termios, f"B{baud}"):
+        raise Problem("CHECK THE CONF", f"[proxy] Baud={baud}")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    panel = serial_port(settings.path(screen), baud)
+    ours, theirs = os.openpty()                 # theirs stays open, or the line would break when the driver restarts
+    tty.setraw(theirs)
+    os.set_blocking(ours, False)
+    os.chmod(os.ttyname(theirs), 0o660)
+    try:
+        shutil.chown(os.ttyname(theirs), group="dialout")
+    except (LookupError, OSError):
+        pass
+    link = settings.path(name)
+    if os.path.lexists(link) and not os.path.islink(link):
+        raise Problem("CHECK THE CONF", f"[proxy] Port={name} is something else already")
+    os.symlink(os.ttyname(theirs), link + ".new")
+    os.replace(link + ".new", link)
+    log(f"proxy: {name} for {screen}, {baud} baud")
+    tell_systemd()
+    command = [sys.executable, os.path.abspath(__file__), "--config", options.config, "--root", options.root]
+    waiting, sieve = {panel: b"", ours: b""}, Sieve()       # what still has to be written to each
+    try:
+        while True:
+            ready, writable, _ = select.select([panel, ours], [fd for fd, data in waiting.items() if data], [], 0.5)
+            if not ready and sieve.held:
+                waiting[ours] += sieve.give_up()
+            for fd in ready:
+                try:
+                    data = os.read(fd, 4096)
+                except OSError:
+                    data = b""
+                if not data:
+                    raise Problem("NO SCREEN", f"{screen} is gone")
+                if fd == ours:
+                    waiting[panel] += data
+                    continue
+                through, commands = sieve.feed(data)
+                waiting[ours] += through
+                for words in commands:          # it goes to the background by itself
+                    subprocess.run([*command, "tap", *words.split()], stdin=subprocess.DEVNULL, timeout=20, check=False)
+            for fd in writable:
+                waiting[fd] = waiting[fd][os.write(fd, waiting[fd]):]
+    finally:
+        if os.path.islink(link) and os.readlink(link) == os.ttyname(theirs):
+            os.unlink(link)
+
+
+# --------------------------------------------------------------------- main ----
+def check(settings):
+    """What the helper has to work with on this hotspot."""
+    def line(what, value):
+        print(f"{what + ':':18} {value}")
+    line("settings", settings.file + ("" if os.path.exists(settings.path(settings.file)) else " (not there, defaults)"))
+    if settings.get("api", "Password") + settings.get("api", "Header") + settings.get("dmr", "Key"):
+        if os.stat(settings.path(settings.file)).st_mode & 0o077:
+            line("", "WARNING: others can read the password in it; chmod 600")
+    name = host_name(settings)
+    line("hotspot", name or "NOT KNOWN, neither WPSD nor Pi-Star; set [host] Kind")
+    line("links by", {PISTAR: "the gateways", PISTAR_OS: "NOTHING, not possible on Pi-Star OS yet",
+                      WPSD: "the dashboard, or the gateways if it cannot"}.get(name, "the dashboard"))
+    try:
+        port = screen_port(settings)
+        there = port.startswith("mqtt://") or os.path.exists(settings.path(port))
+        line("answers go to", port + ("" if there else ", WHICH DOES NOT EXIST"))
+    except Problem as problem:
+        line("answers go to", f"NOWHERE, {problem}")
+    try:
+        maps = read_maps(settings)
+        place = own_place(settings, maps)
+        line("maps", f"number {maps['number']}")
+        line("location", f"{place.lat:.2f}, {place.lon:.2f}, {', '.join(filter(None, place[2:5]))}")
+    except Problem as problem:
+        line("map of a caller", f"NONE, {problem}")
+    now, (is_utc, form) = local_now(), clock_settings(settings)
+    line("time zone", f"{now.tzname()}, {int(now.utcoffset().total_seconds()) // 60:+d} minutes from UTC")
+    line("clock", f"the driver writes {'UTC' if is_utc else 'local time'}, the date as "
+         + {**{number: name for name, number in ORDERS.items()}, 0: "NOT KNOWN"}[date_order(form, settings)])
+    try:                                        # its start page, which links and unlinks nothing
+        request(dashboard(settings) + "/", "GET", None, dashboard_headers(settings), 5)
+        seen = "answers"
+    except Problem as problem:
+        seen = "answers" if problem.say == "NO SUCH API" else f"PROBLEM: {problem}"     # a page, not JSON
+    line("dashboard", f"{dashboard(settings)} {seen}")
+    try:
+        jar = dashboard_login(settings)          # the check also shows whether the login works
+    except Problem:
+        jar = None
+    line("login", "by cookie" if jar or COOKIES else
+         ("from the settings" if dashboard_headers(settings) else "none"))
+    for mode in REFLECTORS:
+        link = current(settings, mode)
+        line(NAMES[mode], ("on, " if is_on(settings, mode) else "off, ") + (
+            "does not say what is linked" if link is None else f"linked to {link}" if link else "not linked"))
+    device = brandmeister_id(settings)
+    key = settings.get("dmr", "Key") or host_value(settings.ini("/etc/bmapi.key"), "key", "apikey")
+    line("DMR", ("on, " if is_on(settings, "dmr") else "off, ") + (
+        f"BrandMeister ID {device}, API key {'found' if key else 'MISSING'}" if device else "not on BrandMeister"))
+
+
+def settings_for(options):
+    return Settings(options.config, options.root, options.dry_run)
+
+
+def main():
+    global verbose
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("-c", "--config", default=CONFIG, help="another file of settings")
+    parser.add_argument("-n", "--dry-run", action="store_true", help="say what would be sent, and send nothing")
+    parser.add_argument("-v", "--verbose", action="store_true", help="print what goes to the log")
+    parser.add_argument("--root", default="/", help=argparse.SUPPRESS)      # for the tests: where /etc and so on are
+    parser.add_argument("--stay", action="store_true", help=argparse.SUPPRESS)      # the same: tap in the foreground
+    # everything after the first word is a word too: nothing the screen sends can become an option
+    parser.add_argument("words", nargs=argparse.REMAINDER, metavar="command", help="see above")
+    options = parser.parse_args()
+    if not options.words:
+        parser.error("a command is missing")
+    verbose = options.verbose or options.dry_run
+    syslog.openlog("neon-ultra", syslog.LOG_PID, syslog.LOG_DAEMON)
+    first, *others = options.words
+    try:
+        if first == "tap":
+            tap(options, others)
+        elif first == "proxy" and not others:
+            proxy(options)
+        elif first == "lastheard":
+            lastheard(options, others)
+        elif first == "linked":
+            linked_modes(options, others)
+        elif first == "timezone":
+            timezone(options, others)
+        elif first == "host":
+            host(options, others)
+        elif first == "check" and not others:
+            check(settings_for(options))
+        elif first == "say" and others:
+            show(settings_for(options), HOME_FIELD, " ".join(others), HOME_ROOM)
+        else:
+            settings = settings_for(options)
+            print(run(settings, *understand(options.words)))
+    except Problem as problem:
+        syslog.syslog(syslog.LOG_ERR, str(problem))
+        sys.exit(f"neon-ultra: {problem}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,14 @@
+# Writes on the boot page of Neon-Ultra what the hotspot runs, WPSD or Pi-Star, see "WPSD or Pi-Star" in INSTALL.md.
+# Its place is /etc/systemd/system/neon-ultra-host.service.
+
+[Unit]
+Description=Shows on the Nextion screen what the hotspot runs
+# Not after the host of the screen: the boot page is only open until that has started.
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/neon-ultra host --boot 120
+
+[Install]
+WantedBy=multi-user.target

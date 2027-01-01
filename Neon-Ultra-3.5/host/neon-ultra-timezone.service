@@ -1,0 +1,13 @@
+# Tells the clock of Neon-Ultra the time zone, see "Time zone" in INSTALL.md.  neon-ultra-timezone.timer starts it.
+# Its place is /etc/systemd/system/neon-ultra-timezone.service.
+
+[Unit]
+Description=Tells the clock on the Nextion screen the time zone
+# A name that does not exist on a hotspot does no harm.
+After=network.target mmdvmhost.service nextiondriver.service
+
+[Service]
+# It goes to the background by itself, and leaves the number of its process in this file.
+Type=forking
+PIDFile=/run/neon-ultra-timezone.pid
+ExecStart=/usr/local/sbin/neon-ultra timezone --loop 30

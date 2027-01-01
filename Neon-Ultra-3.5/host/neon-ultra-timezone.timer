@@ -1,0 +1,13 @@
+# Starts neon-ultra-timezone.service after the hotspot has started, and again if it has ended.
+# Its place is /etc/systemd/system/neon-ultra-timezone.timer.
+
+[Unit]
+Description=Keeps the time zone of the clock on the Nextion screen up to date
+
+[Timer]
+OnBootSec=45
+OnUnitInactiveSec=60
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target
