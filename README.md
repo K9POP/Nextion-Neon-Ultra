@@ -15,7 +15,7 @@ NX8048K050, NX8048K070 (the `NX....K...` panels).
 **Not supported:** **P-series (Intelligent)** and **E-series** panels (`NX....P...`, `NX....E...`).
 They store pictures compressed, and a test compile for a P-series panel showed
 **"Show Picture Error!"** over the animated neon lights. See
-[POLAND-PICTURE-ERROR.md](POLAND-PICTURE-ERROR.md). A static no-lights variant exists for
+[PICTURE-ERROR.md](PICTURE-ERROR.md). A static no-lights variant exists for
 5.0" and 7.0" (`*-nolights.hmi`) — see below.
 
 ### <span style="color:#cc0000">2. You must also install the <b>K9POP Nextion Helper</b> on the hotspot</span>
@@ -84,7 +84,7 @@ The `.tft` and `.hmi` files are built for the **K** models named in the table ab
 different series we have not built or tested for — they store pictures compressed. A test
 compile of our `.hmi` for a P-series panel showed **"Show Picture Error!"** on the animated
 neon lights (the `xpic` crops from the atlas sheets) and ran them about 8× too slow.
-Details and the evidence: [POLAND-PICTURE-ERROR.md](POLAND-PICTURE-ERROR.md).
+Details and the evidence: [PICTURE-ERROR.md](PICTURE-ERROR.md).
 
 If your panel is a P/E model:
 

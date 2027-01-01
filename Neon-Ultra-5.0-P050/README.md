@@ -7,7 +7,7 @@ The normal [Neon-Ultra-5.0](../Neon-Ultra-5.0) files are built for the **K-serie
 (NX8048K050). Compiling that project for a P050 showed **"Show Picture Error!"** over the
 animated neon lights (the `xpic` crops read from the big atlas sheet pictures), and the
 animation ran about 8× too slow — see
-[POLAND-PICTURE-ERROR.md](../POLAND-PICTURE-ERROR.md) for the evidence.
+[PICTURE-ERROR.md](../PICTURE-ERROR.md) for the evidence.
 
 ## What is different in this build
 
