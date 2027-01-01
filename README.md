@@ -46,27 +46,74 @@ sizes have their own `previews/`).
    name in lower case, e.g. `nx4832k035.tft`, power the screen on with the card in) or over
    USB-TTL with the `nxwright` tool. Step 1 of `SETUP.md`.
 2. **Tell the hotspot about the screen** — Display `Nextion`, port `/dev/ttyNextionDriver`,
-   layout **ON7LDS L3**, brightness; enable the modes you use. Step 2 of SETUP.md has the
+   layout **ON7LDS L3**, brightness; enable the modes you use. Step 2 of `SETUP.md` has the
    WPSD and Pi-Star settings (Pi-Star: the modem hardware must be selected too, and the
    D-Star module letter has to match your radio).
-3. **Install the helper on the hotspot** — get the files first: on this page press **Code →
-   Download ZIP** (or `git clone` the repository), unzip it, and go into the `host/` folder
-   of your size (`Neon-Ultra-5.0/host/` for the 5.0"). The ZIP has all seven sizes and
-   their sources, so it is large; only this one `host/` folder is needed. On a computer on
-   the same network:
+3. **Install the helper on the hotspot** — get the files and run the helper script; the full
+   steps for Linux and for Windows are just below.
 
-   ```
-   # Linux, macOS, WSL
-   bash k9pop-nextion-helper.sh
-   # Windows 10/11 (PowerShell, built-in OpenSSH)
-   powershell -ExecutionPolicy Bypass -File .\k9pop-nextion-helper.ps1
-   ```
+### Install the helper — Linux, macOS, WSL
 
-   It asks for the hotspot's IP and the SSH password (default `pi-star` / `raspberry`; WPSD
-   makes you change it), works out by itself whether the hotspot runs **WPSD** or **Pi-Star**
-   and installs the right way. It never stores a password.
+```
+# 1. Get the files: on this page press Code -> Download ZIP, then in a terminal:
+cd ~/Downloads
+unzip Nextion-Neon-Ultra-main.zip
+cd Nextion-Neon-Ultra-main/Neon-Ultra-5.0/host        # your size's folder (5.0" shown)
 
-Prefer to type the commands yourself? `SETUP-MANUAL.md` in the same folder.
+#    or with git:
+#    git clone https://github.com/K9POP/Nextion-Neon-Ultra.git
+#    cd Nextion-Neon-Ultra/Neon-Ultra-5.0/host
+
+# 2. The right folder lists the helper files (k9pop-nextion-helper.sh, neon-ultra-install.sh ...):
+ls
+
+# 3. Run the helper from your computer (same network as the hotspot):
+bash k9pop-nextion-helper.sh 192.168.x.x        # the hotspot's IP address
+```
+
+It asks `Does the hotspot still have the default SSH password (raspberry)? [Y/n]` — press Enter
+for a fresh Pi-Star; on WPSD answer `n` and type the password you set (hidden). Then it does
+everything: copies the helper files to the hotspot, runs the installer with sudo, installs the
+WPSD taps service and prints the check. Another SSH login name than `pi-star`:
+`K9POP_USER=myuser bash k9pop-nextion-helper.sh 192.168.x.x`. If it says "Could not log in",
+check the address and the password — nothing was changed.
+
+### Install the helper — Windows 10/11 (PowerShell, built-in OpenSSH)
+
+1. **Get the files**: on this page press **Code → Download ZIP**, right-click the ZIP →
+   **Extract All**.
+2. Open the extracted folder and go into your size's `host` folder, e.g. `Neon-Ultra-5.0\host`.
+3. In that folder open a terminal (right-click → **Open in Terminal**, or type `powershell`
+   in the address bar), then:
+
+```
+powershell -ExecutionPolicy Bypass -File .\k9pop-nextion-helper.ps1
+Hotspot IP address: 192.168.x.x
+```
+
+(Or with the address on the command line:
+`powershell -ExecutionPolicy Bypass -File .\k9pop-nextion-helper.ps1 192.168.x.x`.)
+
+Windows OpenSSH cannot reuse one login: it asks for the SSH password a few times (2–4) — the
+default is `pi-star` / `raspberry` unless you changed it (WPSD makes you change it). If it says
+`ssh was not found`: Settings → Apps → Optional features → add **OpenSSH Client**. Another
+login name: `$env:K9POP_USER='myuser'; .\k9pop-nextion-helper.ps1 192.168.x.x`.
+
+### Both systems: check and test
+
+```
+ssh pi-star@192.168.x.x 'sudo /usr/local/sbin/neon-ultra check'                    # hotspot kind, links by, answers go to
+ssh pi-star@192.168.x.x 'sudo /usr/local/sbin/neon-ultra say HELLO'                # HELLO on the home page, 8 s
+ssh pi-star@192.168.x.x 'sudo /usr/local/sbin/neon-ultra -n link dstar REF030 C'   # dry run, sends nothing
+```
+
+If the screen says `LOGIN REFUSED`: put the WPSD dashboard login into `/etc/neon-ultra.conf`,
+section `[api]`, `User=` and `Password=` (then `sudo chmod 600 /etc/neon-ultra.conf`). Then tap
+a mode tile on the screen with the log open:
+`ssh pi-star@192.168.x.x 'journalctl -t neon-ultra -f'` — a `tap: …` line and the reflector name
+on the screen mean it works.
+
+Prefer to type every command yourself? `SETUP-MANUAL.md` in the same folder.
 
 ## What the helper adds to the screen
 
