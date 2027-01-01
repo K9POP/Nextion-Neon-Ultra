@@ -31,6 +31,26 @@ sizes have their own `previews/`).
 > **The caller map / globe page is on the 3.5" build only.** The other sizes have the rest:
 > home page, mode pages, the reflectors and talkgroups, Last Callers, Info, the boot page.
 
+### These files are for the K (Enhanced) models only
+
+The `.tft` and `.hmi` files are built for the **K** models named in the table above
+(`NX....K...`). The **P (Intelligent)** and **E** models (`NX....P...`, `NX....E...`) are a
+different series we have not built or tested for — they store pictures compressed. A test
+compile of our `.hmi` for a P-series panel showed **"Show Picture Error!"** on the animated
+neon lights (the `xpic` crops from the atlas sheets) and ran them about 8× too slow.
+Details and the evidence: [POLAND-PICTURE-ERROR.md](POLAND-PICTURE-ERROR.md).
+
+If your panel is a P/E model:
+
+- **Static variant (no moving lights):** `5.0` and `7.0` have a `-nolights.hmi` beside the
+  normal `.hmi` (`Neon-Ultra-5.0/hmi/Neon-Ultra-5.0-nolights.hmi`,
+  `Neon-Ultra-7.0/hmi/Neon-Ultra-7.0-nolights.hmi`). Same theme and the same text, clock,
+  map and buttons — only the animated lights are switched off (in the code the timer's
+  `fxt0`/`fxt1` are set to 100 so no light step matches). Open it in Nextion Editor, set
+  **Device** to your own panel model, compile and flash.
+- **Same edit by hand:** in every page whose code has `fxt0=fxs0%22` and `fxt1=fxs0%44`
+  (the `fxtimer` code), change those two lines to `fxt0=100` and `fxt1=100`.
+
 ## The guides (same layout in every size folder)
 
 | Guide | What it is for |
