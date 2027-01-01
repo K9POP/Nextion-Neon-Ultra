@@ -1,0 +1,520 @@
+[page]
+name = "Info"
+type = "page"
+x = 0
+y = 0
+w = 800
+h = 480
+bco = "#000C28"
+
+[[component]]
+name = "bg"
+type = "picture"
+x = 0
+y = 0
+w = 240
+h = 60
+pic = "picture-0298"
+
+[[component]]
+name = "bg1"
+type = "picture"
+x = 240
+y = 0
+w = 304
+h = 48
+pic = "picture-0299"
+
+[[component]]
+name = "bg2"
+type = "picture"
+x = 544
+y = 0
+w = 256
+h = 60
+pic = "picture-0300"
+
+[[component]]
+name = "bg3"
+type = "picture"
+x = 240
+y = 48
+w = 304
+h = 12
+pic = "picture-0365"
+
+[[component]]
+name = "bg4"
+type = "picture"
+x = 0
+y = 60
+w = 800
+h = 18
+pic = "picture-0366"
+
+[[component]]
+name = "bg5"
+type = "picture"
+x = 0
+y = 78
+w = 800
+h = 24
+pic = "picture-0367"
+
+[[component]]
+name = "bg6"
+type = "picture"
+x = 0
+y = 102
+w = 448
+h = 264
+pic = "picture-0368"
+
+[[component]]
+name = "bg7"
+type = "picture"
+x = 784
+y = 102
+w = 16
+h = 264
+pic = "picture-0369"
+
+[[component]]
+name = "bg8"
+type = "picture"
+x = 448
+y = 138
+w = 96
+h = 42
+pic = "picture-0370"
+
+[[component]]
+name = "bg9"
+type = "picture"
+x = 448
+y = 204
+w = 208
+h = 144
+pic = "picture-0371"
+
+[[component]]
+name = "bg10"
+type = "picture"
+x = 656
+y = 228
+w = 128
+h = 90
+pic = "picture-0372"
+
+[[component]]
+name = "bg11"
+type = "picture"
+x = 0
+y = 366
+w = 800
+h = 114
+pic = "picture-0373"
+
+[[component]]
+name = "b0"
+type = "button"
+x = 8
+y = 426
+w = 174
+h = 51
+sta = 2
+pic = "picture-0005"
+txt = ""
+pic2 = "picture-0005"
+
+[[component]]
+name = "t200"
+type = "text"
+x = 753
+y = 188
+w = 17
+h = 15
+font = "font-00"
+bco = "#000C28"
+pco = "#000C28"
+txt = ""
+xcen = 0
+
+[[component]]
+name = "b1"
+type = "button"
+sta = 2
+pic = "picture-0485"
+txt = ""
+x = 198
+y = 426
+w = 164
+h = 51
+pic2 = "picture-0485"
+
+[[component]]
+name = "b2"
+type = "button"
+sta = 2
+pic = "picture-0486"
+txt = ""
+x = 372
+y = 426
+w = 163
+h = 51
+pic2 = "picture-0486"
+
+[[component]]
+name = "loc_date"
+type = "text"
+txt = ""
+txt_maxl = 10
+x = 612
+y = 5
+w = 183
+h = 30
+font = "font-06"
+bco = "#001030"
+pco = "#40F840"
+xcen = 0
+
+[[component]]
+name = "loc_time"
+type = "text"
+txt = ""
+txt_maxl = 11
+x = 612
+y = 35
+w = 183
+h = 28
+font = "font-06"
+bco = "#001030"
+pco = "#40F840"
+xcen = 0
+
+[[component]]
+name = "loc_tz"
+type = "text"
+txt = ""
+txt_maxl = 6
+x = 547
+y = 44
+w = 58
+h = 18
+font = "font-04"
+bco = "#001030"
+pco = "#40F840"
+xcen = 2
+
+[[component]]
+name = "mqhostby"
+type = "text"
+txt = ""
+txt_maxl = 104
+x = 420
+y = 344
+w = 363
+h = 26
+font = "neon-call-01-26-0-0"
+bco = "#000C28"
+pco = "#F838A8"
+xcen = 0
+
+[[component]]
+name = "hostby"
+type = "text"
+txt = ""
+txt_maxl = 32
+x = 420
+y = 344
+w = 363
+h = 26
+font = "neon-call-01-26-0-0"
+bco = "#000C28"
+pco = "#F838A8"
+xcen = 0
+
+[[component]]
+name = "t2"
+type = "text"
+txt = ""
+txt_maxl = 24
+x = 733
+y = 188
+w = 17
+h = 15
+font = "font-00"
+bco = "#000C28"
+pco = "#000C28"
+xcen = 0
+
+[[component]]
+name = "fxtimer"
+type = "timer"
+
+[[component]]
+name = "mqthostby"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 32
+
+[[component]]
+name = "mqw"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 96
+
+[[component]]
+name = "mqs"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "mqg"
+type = "variable"
+sta = 1
+txt = "    "
+txt_maxl = 4
+
+[[component]]
+name = "mqn"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mql"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mqx"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mqk"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mqphostby"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "mqehostby"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "neonstep"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "neonglow"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "neonfont"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "neonlasthostby"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 104
+
+[[component]]
+name = "lasthost"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "armed"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "again"
+type = "timer"
+tim = 5000
+en = 0
+
+[[component]]
+name = "scr"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "two"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 2
+
+[[component]]
+name = "lastclk"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "um"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ud"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uy"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uh"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ui"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "us"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uk"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "zu"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ua"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ub"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uc"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "zo"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "zt"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ul"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "un"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "clksec"
+type = "variable"
+sta = 0
+val = 99
+
+[[component]]
+name = "t20"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "t21"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "t22"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "t23"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "cpuload"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "S0"
+type = "hotspot"
+x = 0
+y = 0
+w = 2
+h = 2

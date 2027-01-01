@@ -22,14 +22,16 @@ STATUS = "status"                       # on the home page, from the base projec
 LOAD = "cpuload"                        # load average x 100
 READINGS = {"t20": 20, "t21": 12, "t22": 12, "t23": 12}         # texts, and their room; the home page has them as fields
 MESSAGES = {"msg1": 40, "msg2": 40}
+BRIEF = 3                               # fewer would not take less memory
 
 
 def touch_area():
     return {"name": CLICKED, "type": "hotspot", "x": 0, "y": 0, "w": 2, "h": 2}
 
 
-def variables(home=False):
-    """Of a page that can be open while the driver is idle."""
-    texts = MESSAGES if home else READINGS
+def variables(home=False, brief=False):
+    """Of a page that can be open while the driver is idle.  brief: nothing reads the readings there, so where memory is short they
+    have room for BRIEF characters, and the panel cuts the rest."""
+    texts = MESSAGES if home else dict.fromkeys(READINGS, BRIEF) if brief else READINGS
     return [{"name": n, "type": "variable", "sta": 1, "txt": "", "txt_maxl": maxl} for n, maxl in texts.items()] + [
         {"name": LOAD, "type": "variable", "sta": 0, "val": 0}]

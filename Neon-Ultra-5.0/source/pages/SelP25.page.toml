@@ -1,0 +1,563 @@
+[page]
+name = "SelP25"
+type = "page"
+x = 0
+y = 0
+w = 800
+h = 480
+bco = "#000C28"
+
+[[component]]
+name = "bg"
+type = "picture"
+x = 0
+y = 0
+w = 240
+h = 60
+pic = "picture-0298"
+
+[[component]]
+name = "bg1"
+type = "picture"
+x = 240
+y = 0
+w = 304
+h = 48
+pic = "picture-0415"
+
+[[component]]
+name = "bg2"
+type = "picture"
+x = 544
+y = 0
+w = 256
+h = 60
+pic = "picture-0300"
+
+[[component]]
+name = "bg3"
+type = "picture"
+x = 240
+y = 48
+w = 304
+h = 12
+pic = "picture-0441"
+
+[[component]]
+name = "bg4"
+type = "picture"
+x = 0
+y = 60
+w = 800
+h = 18
+pic = "picture-0302"
+
+[[component]]
+name = "bg5"
+type = "picture"
+x = 0
+y = 78
+w = 16
+h = 270
+pic = "picture-0442"
+
+[[component]]
+name = "bg6"
+type = "picture"
+x = 16
+y = 78
+w = 160
+h = 36
+pic = "picture-0443"
+
+[[component]]
+name = "bg7"
+type = "picture"
+x = 208
+y = 78
+w = 64
+h = 42
+pic = "picture-0405"
+
+[[component]]
+name = "bg8"
+type = "picture"
+x = 784
+y = 78
+w = 16
+h = 270
+pic = "picture-0444"
+
+[[component]]
+name = "bg9"
+type = "picture"
+x = 16
+y = 120
+w = 768
+h = 12
+pic = "picture-0407"
+
+[[component]]
+name = "bg10"
+type = "picture"
+x = 16
+y = 132
+w = 768
+h = 6
+pic = "picture-0445"
+
+[[component]]
+name = "bg11"
+type = "picture"
+x = 352
+y = 144
+w = 96
+h = 18
+pic = "picture-0446"
+
+[[component]]
+name = "bg12"
+type = "picture"
+x = 160
+y = 162
+w = 480
+h = 168
+pic = "picture-0447"
+
+[[component]]
+name = "bg13"
+type = "picture"
+x = 0
+y = 348
+w = 800
+h = 6
+pic = "picture-0448"
+
+[[component]]
+name = "bg14"
+type = "picture"
+x = 0
+y = 354
+w = 800
+h = 126
+pic = "picture-0414"
+
+[[component]]
+name = "b1"
+type = "button"
+sta = 2
+pic = "picture-0476"
+txt = ""
+x = 8
+y = 360
+w = 385
+h = 57
+pic2 = "picture-0476"
+
+[[component]]
+name = "b2"
+type = "button"
+sta = 2
+pic = "picture-0477"
+txt = ""
+x = 407
+y = 360
+w = 385
+h = 57
+pic2 = "picture-0477"
+
+[[component]]
+name = "b0"
+type = "button"
+sta = 2
+pic = "picture-0478"
+txt = ""
+x = 8
+y = 426
+w = 174
+h = 51
+pic2 = "picture-0478"
+
+[[component]]
+name = "loc_date"
+type = "text"
+txt = ""
+txt_maxl = 10
+x = 612
+y = 5
+w = 183
+h = 30
+font = "font-06"
+bco = "#001030"
+pco = "#40F840"
+xcen = 0
+
+[[component]]
+name = "loc_time"
+type = "text"
+txt = ""
+txt_maxl = 11
+x = 612
+y = 35
+w = 183
+h = 28
+font = "font-06"
+bco = "#001030"
+pco = "#40F840"
+xcen = 0
+
+[[component]]
+name = "loc_tz"
+type = "text"
+txt = ""
+txt_maxl = 6
+x = 547
+y = 44
+w = 58
+h = 18
+font = "font-04"
+bco = "#001030"
+pco = "#40F840"
+xcen = 2
+
+[[component]]
+name = "now"
+type = "text"
+txt = ""
+txt_maxl = 20
+x = 280
+y = 75
+w = 507
+h = 48
+font = "font-07"
+bco = "#000C28"
+pco = "#F8FCF8"
+xcen = 0
+
+[[component]]
+name = "sb"
+type = "text"
+txt = ""
+txt_maxl = 5
+x = 167
+y = 218
+w = 466
+h = 57
+font = "neon-digits-23-57-66-0"
+bco = "#000818"
+pco = "#F85050"
+xcen = 0
+
+[[component]]
+name = "t2"
+type = "text"
+txt = ""
+txt_maxl = 24
+x = 200
+y = 464
+w = 17
+h = 15
+font = "font-00"
+bco = "#000C28"
+pco = "#000C28"
+xcen = 0
+
+[[component]]
+name = "fxtimer"
+type = "timer"
+
+[[component]]
+name = "neonstep"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "neonglow"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "neonfont"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "neonlastsb"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 5
+
+[[component]]
+name = "said"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "asked"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "turn"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "abc"
+type = "variable"
+sta = 1
+txt = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+txt_maxl = 36
+
+[[component]]
+name = "held"
+type = "timer"
+tim = 450
+en = 0
+
+[[component]]
+name = "u0"
+type = "hotspot"
+x = 167
+y = 138
+w = 93
+h = 77
+
+[[component]]
+name = "d0"
+type = "hotspot"
+x = 167
+y = 276
+w = 93
+h = 77
+
+[[component]]
+name = "u1"
+type = "hotspot"
+x = 260
+y = 138
+w = 93
+h = 77
+
+[[component]]
+name = "d1"
+type = "hotspot"
+x = 260
+y = 276
+w = 93
+h = 77
+
+[[component]]
+name = "u2"
+type = "hotspot"
+x = 353
+y = 138
+w = 94
+h = 77
+
+[[component]]
+name = "d2"
+type = "hotspot"
+x = 353
+y = 276
+w = 94
+h = 77
+
+[[component]]
+name = "u3"
+type = "hotspot"
+x = 447
+y = 138
+w = 93
+h = 77
+
+[[component]]
+name = "d3"
+type = "hotspot"
+x = 447
+y = 276
+w = 93
+h = 77
+
+[[component]]
+name = "u4"
+type = "hotspot"
+x = 540
+y = 138
+w = 93
+h = 77
+
+[[component]]
+name = "d4"
+type = "hotspot"
+x = 540
+y = 276
+w = 93
+h = 77
+
+[[component]]
+name = "scr"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "two"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 2
+
+[[component]]
+name = "lastclk"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "um"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ud"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uy"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uh"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ui"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "us"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uk"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "zu"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ua"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ub"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "uc"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "zo"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "zt"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "ul"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "un"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "clksec"
+type = "variable"
+sta = 0
+val = 99
+
+[[component]]
+name = "t20"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "t21"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "t22"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "t23"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "cpuload"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "S0"
+type = "hotspot"
+x = 0
+y = 0
+w = 2
+h = 2

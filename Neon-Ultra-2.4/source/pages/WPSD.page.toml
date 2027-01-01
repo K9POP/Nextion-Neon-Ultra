@@ -1,0 +1,69 @@
+[page]
+name = "WPSD"
+type = "page"
+x = 0
+y = 0
+w = 320
+h = 240
+bco = "#000818"
+
+[[component]]
+name = "p0"
+type = "picture"
+x = 0
+y = 0
+w = 320
+h = 240
+pic = "picture-0001"
+
+[[component]]
+name = "host"
+type = "text"
+txt = "Detecting MMDVM..."
+txt_maxl = 20
+x = 53
+y = 150
+w = 214
+h = 33
+font = "neon-call-02-33-0-0"
+bco = "#000818"
+pco = "#40B8F8"
+xcen = 1
+vscope = 1
+
+[[component]]
+name = "fxtimer"
+type = "timer"
+
+[[component]]
+name = "neonstep"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "neonglow"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "neonfont"
+type = "variable"
+sta = 0
+val = 0
+
+[[component]]
+name = "neonlasthost"
+type = "variable"
+sta = 1
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "S0"
+type = "hotspot"
+x = 0
+y = 0
+w = 2
+h = 2

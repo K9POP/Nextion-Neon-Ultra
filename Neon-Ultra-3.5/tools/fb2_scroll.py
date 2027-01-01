@@ -23,6 +23,7 @@ import fb2_fonts
 import fb2_select
 import fb2_temp
 import fb_plate as F
+from fb2_sizes import SMALL
 
 EVERY = 2           # ticks of fxtimer per step of one character: 0.4 s
 HOLD = 6            # steps a text stands still at its beginning
@@ -56,6 +57,17 @@ MAXL = {("MMDVM", "t31"): 64, ("DMR", "t10"): 48, ("DMR", "t11"): 48}
 FREE = {"MMDVM": {"t1", "t31", "lc2", "lc3"}, "DMR": {"t0", "t2", "t10", "t11"},
         **{page: {"t0"} for page in ("DStar", "YSF", "P25", "NXDN", "M17")},
         "Callers": {f"{name}{n}" for name in "rn" for n in range(1, 5)}}
+
+
+if SMALL:                       # nobody sees t31, so there it has no room at all, see page_mmdvm()
+    del MAXL["MMDVM", "t31"]
+    FREE["MMDVM"].discard("t31")
+
+
+def room_for(letters):
+    """Bytes for a text of so many letters.  Where memory is short every fourth of them may be one that is not ASCII, which is
+    more than names have; a text with more of them loses its end."""
+    return letters + -(-letters // 4) if SMALL else letters * fb2_fonts.LETTER_BYTES
 
 
 def tag(name):
@@ -106,13 +118,13 @@ def widen(pl):
         if page == pl.name:
             pl.comps[name]["txt_maxl"] = maxl
     for name in FREE.get(pl.name, ()):
-        pl.comps[name]["txt_maxl"] *= fb2_fonts.LETTER_BYTES
+        pl.comps[name]["txt_maxl"] = room_for(pl.comps[name]["txt_maxl"])
 
 
 def scrollers(pl):
     """Fields of a page that take longer texts than surely fit: name -> limit, width of the box,
     font, room of the running text in characters."""
-    out = {}
+    out, steady = {}, {neon.field for neon in pl.neon if neon.steady}
     for name in F.HOST[pl.name]:
         c = pl.comps.get(name)
         if not c or c.get("hidden") or name in FIXED[pl.name] | CLOCK or name.startswith("utc_"):
@@ -122,6 +134,10 @@ def scrollers(pl):
         if fit < c["txt_maxl"]:
             # enough to fill the box with narrow letters
             fill = -(-c["w"] // font.width("r"))
+            if name in steady and fit < fill <= c["txt_maxl"]:
+                # A text of just so many letters would begin as the field has it.  Steady neon gets its hot middle with another
+                # text only, see neon_code() in fb2_trials.py, so it would have none until it moves.  Now there is always more.
+                fill = c["txt_maxl"] + 1
             out[name] = {"limit": fit, "w": c["w"], "font": c["font"],
                          "room": min(fill, 2 * c["txt_maxl"] + len(GAP))}
     return out
@@ -218,7 +234,7 @@ def components(comps, fields):
             n = tag(c["name"])
             run = {k: v for k, v in c.items() if k != "vscope"}
             out.append({**run, "name": MARK + n, "xcen": 0, "txt": "",
-                        "txt_maxl": fields[c["name"]]["room"] * fb2_fonts.LETTER_BYTES})
+                        "txt_maxl": room_for(fields[c["name"]]["room"])})
             texts[f"{MARK}t{n}"] = "", c["txt_maxl"]
             numbers += [f"{MARK}p{n}", f"{MARK}e{n}"]
         out.append(c)

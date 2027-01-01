@@ -1,0 +1,13 @@
+# Writes the last callers on the screen, see "Last callers" in INSTALL.md.  neon-ultra-lastheard.timer starts it.
+# Its place is /etc/systemd/system/neon-ultra-lastheard.service.
+
+[Unit]
+Description=Writes the last callers on the Nextion screen
+# A name that does not exist on a hotspot does no harm.
+After=network.target mmdvmhost.service nextiondriver.service
+
+[Service]
+# It goes to the background by itself, and leaves the number of its process in this file.
+Type=forking
+PIDFile=/run/neon-ultra-lastheard.pid
+ExecStart=/usr/local/sbin/neon-ultra lastheard --loop 10

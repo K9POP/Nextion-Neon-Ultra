@@ -1,0 +1,3332 @@
+on Callers.load:
+  fxtimer.tim=200
+
+on fxtimer.timer:
+  clkt++
+  if(clkt>=5&&clkmo>0)
+  {
+    clkt=0
+    clkss++
+    if(clkss>=60)
+    {
+      clkss=0
+      clkmi++
+      if(clkmi>=60)
+      {
+        clkmi=0
+        clkhh++
+        if(clkhh>=24)
+        {
+          clkhh=0
+          clkdd++
+          um.val=clkmo
+          uy.val=clkyy
+          ul.val=31
+          if(um.val==4||um.val==6||um.val==9||um.val==11)
+          {
+            ul.val=30
+          }
+          if(um.val==2)
+          {
+            ul.val=28
+            un.val=uy.val%4
+            if(un.val==0)
+            {
+              ul.val=29
+            }
+          }
+          if(clkdd>ul.val)
+          {
+            clkdd=1
+            clkmo++
+            if(clkmo>12)
+            {
+              clkmo=1
+              clkyy++
+              if(clkyy>99)
+              {
+                clkyy=0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  if(t2.txt!=lastclk.txt)
+  {
+    lastclk.txt=t2.txt
+    clkt=0
+    clkmo=0
+    uk.val=0
+    spstr t2.txt,scr.txt," ",1
+    strlen scr.txt,ul.val
+    spstr t2.txt,scr.txt," ",0
+    strlen scr.txt,un.val
+    if(un.val==8||un.val==10)
+    {
+      uk.val=1
+    }
+    if(ul.val!=8)
+    {
+      uk.val=0
+    }
+    if(uk.val==1)
+    {
+      clkor=1
+      if(MMDVM.tz_ord.val==3)
+      {
+        clkor=3
+        un.val-=8
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,uy.val,0,0
+        un.val+=3
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,um.val,0,0
+        un.val+=3
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,ud.val,0,0
+      }
+      if(MMDVM.tz_ord.val!=3)
+      {
+        substr scr.txt,two.txt,0,2
+        covx two.txt,um.val,0,0
+        substr scr.txt,two.txt,3,2
+        covx two.txt,ud.val,0,0
+        un.val-=2
+        substr scr.txt,two.txt,un.val,2
+        covx two.txt,uy.val,0,0
+        if(MMDVM.tz_ord.val==2&&ud.val<=12)
+        {
+          clkor=2
+        }
+        if(um.val>12)
+        {
+          clkor=2
+        }
+        if(clkor==2)
+        {
+          un.val=um.val
+          um.val=ud.val
+          ud.val=un.val
+        }
+      }
+      spstr t2.txt,scr.txt," ",1
+      substr scr.txt,two.txt,0,2
+      covx two.txt,uh.val,0,0
+      substr scr.txt,two.txt,3,2
+      covx two.txt,ui.val,0,0
+      substr scr.txt,two.txt,6,2
+      covx two.txt,us.val,0,0
+      spstr t2.txt,scr.txt," ",2
+      substr scr.txt,two.txt,0,1
+      zu.val=0
+      if(two.txt=="A"||two.txt=="a")
+      {
+        zu.val=1
+        if(uh.val==12)
+        {
+          uh.val=0
+        }
+      }
+      if(two.txt=="P"||two.txt=="p")
+      {
+        zu.val=1
+        if(uh.val<12)
+        {
+          uh.val+=12
+        }
+      }
+      if(MMDVM.tz_src.val==1)
+      {
+        zu.val=0
+      }
+      if(MMDVM.tz_src.val==2)
+      {
+        zu.val=1
+      }
+      if(um.val<1||um.val>12||ud.val<1||ud.val>31||uh.val>23||ui.val>59)
+      {
+        uk.val=0
+      }
+    }
+    if(uk.val==1)
+    {
+      if(zu.val==1&&MMDVM.tz_abbr.txt!="")
+      {
+        zo.val=MMDVM.tz_off.val
+        zt.val=uh.val*60
+        zt.val+=ui.val
+        zt.val+=zo.val
+        if(zt.val>=1440)
+        {
+          zt.val-=1440
+          ud.val++
+          ul.val=31
+          if(um.val==4||um.val==6||um.val==9||um.val==11)
+          {
+            ul.val=30
+          }
+          if(um.val==2)
+          {
+            ul.val=28
+            un.val=uy.val%4
+            if(un.val==0)
+            {
+              ul.val=29
+            }
+          }
+          if(ud.val>ul.val)
+          {
+            ud.val=1
+            um.val++
+            if(um.val>12)
+            {
+              um.val=1
+              uy.val++
+              if(uy.val>99)
+              {
+                uy.val=0
+              }
+            }
+          }
+        }
+        if(zt.val<0)
+        {
+          zt.val+=1440
+          ud.val--
+          if(ud.val<1)
+          {
+            um.val--
+            if(um.val<1)
+            {
+              um.val=12
+              uy.val--
+              if(uy.val<0)
+              {
+                uy.val=99
+              }
+            }
+            ul.val=31
+            if(um.val==4||um.val==6||um.val==9||um.val==11)
+            {
+              ul.val=30
+            }
+            if(um.val==2)
+            {
+              ul.val=28
+              un.val=uy.val%4
+              if(un.val==0)
+              {
+                ul.val=29
+              }
+            }
+            ud.val=ul.val
+          }
+        }
+        uh.val=zt.val/60
+        ui.val=zt.val%60
+        zu.val=0
+      }
+      if(zu.val==0)
+      {
+        clkmo=um.val
+        clkdd=ud.val
+        clkyy=uy.val
+        clkhh=uh.val
+        clkmi=ui.val
+        clkss=us.val
+        clkzo=9999
+        if(MMDVM.tz_abbr.txt!="")
+        {
+          clkzo=MMDVM.tz_off.val
+        }
+      }
+    }
+    if(clkmo==0)
+    {
+      clksec.val=99
+      if(loc_tz.txt!="")
+      {
+        loc_tz.txt=""
+      }
+      if(loc_date.txt!="")
+      {
+        loc_date.txt=""
+      }
+      if(loc_time.txt!="")
+      {
+        loc_time.txt=""
+      }
+    }
+  }
+  if(clksec.val!=clkss&&clkmo>0)
+  {
+    clksec.val=clkss
+    un.val=clkhh
+    covx un.val,scr.txt,2,0
+    scr.txt+=":"
+    un.val=clkmi
+    covx un.val,two.txt,2,0
+    scr.txt+=two.txt
+    scr.txt+=":"
+    un.val=clkss
+    covx un.val,two.txt,2,0
+    scr.txt+=two.txt
+    if(scr.txt!=loc_time.txt)
+    {
+      loc_time.txt=scr.txt
+    }
+    ua.val=clkmo
+    ub.val=clkdd
+    uc.val=clkyy
+    if(clkor==2)
+    {
+      ua.val=clkdd
+      ub.val=clkmo
+    }
+    if(clkor==3)
+    {
+      ua.val=clkyy
+      ub.val=clkmo
+      uc.val=clkdd
+    }
+    un.val=ua.val
+    covx un.val,scr.txt,2,0
+    scr.txt+="/"
+    un.val=ub.val
+    covx un.val,two.txt,2,0
+    scr.txt+=two.txt
+    scr.txt+="/"
+    un.val=uc.val
+    covx un.val,two.txt,2,0
+    scr.txt+=two.txt
+    if(scr.txt!=loc_date.txt)
+    {
+      loc_date.txt=scr.txt
+    }
+    if(loc_tz.txt!=MMDVM.tz_abbr.txt)
+    {
+      loc_tz.txt=MMDVM.tz_abbr.txt
+    }
+  }
+  if(m1.txt!=lastm1.txt)
+  {
+    lastm1.txt=m1.txt
+    m1.pco=65535
+    if(m1.txt=="DMR")
+    {
+      m1.pco=15807
+    }
+    if(m1.txt=="D-STAR")
+    {
+      m1.pco=48095
+    }
+    if(m1.txt=="YSF")
+    {
+      m1.pco=64839
+    }
+    if(m1.txt=="P25")
+    {
+      m1.pco=64138
+    }
+    if(m1.txt=="NXDN")
+    {
+      m1.pco=16089
+    }
+    if(m1.txt=="POCSAG")
+    {
+      m1.pco=65223
+    }
+    if(m1.txt=="M17")
+    {
+      m1.pco=63878
+    }
+  }
+  if(m2.txt!=lastm2.txt)
+  {
+    lastm2.txt=m2.txt
+    m2.pco=65535
+    if(m2.txt=="DMR")
+    {
+      m2.pco=15807
+    }
+    if(m2.txt=="D-STAR")
+    {
+      m2.pco=48095
+    }
+    if(m2.txt=="YSF")
+    {
+      m2.pco=64839
+    }
+    if(m2.txt=="P25")
+    {
+      m2.pco=64138
+    }
+    if(m2.txt=="NXDN")
+    {
+      m2.pco=16089
+    }
+    if(m2.txt=="POCSAG")
+    {
+      m2.pco=65223
+    }
+    if(m2.txt=="M17")
+    {
+      m2.pco=63878
+    }
+  }
+  if(m3.txt!=lastm3.txt)
+  {
+    lastm3.txt=m3.txt
+    m3.pco=65535
+    if(m3.txt=="DMR")
+    {
+      m3.pco=15807
+    }
+    if(m3.txt=="D-STAR")
+    {
+      m3.pco=48095
+    }
+    if(m3.txt=="YSF")
+    {
+      m3.pco=64839
+    }
+    if(m3.txt=="P25")
+    {
+      m3.pco=64138
+    }
+    if(m3.txt=="NXDN")
+    {
+      m3.pco=16089
+    }
+    if(m3.txt=="POCSAG")
+    {
+      m3.pco=65223
+    }
+    if(m3.txt=="M17")
+    {
+      m3.pco=63878
+    }
+  }
+  if(m4.txt!=lastm4.txt)
+  {
+    lastm4.txt=m4.txt
+    m4.pco=65535
+    if(m4.txt=="DMR")
+    {
+      m4.pco=15807
+    }
+    if(m4.txt=="D-STAR")
+    {
+      m4.pco=48095
+    }
+    if(m4.txt=="YSF")
+    {
+      m4.pco=64839
+    }
+    if(m4.txt=="P25")
+    {
+      m4.pco=64138
+    }
+    if(m4.txt=="NXDN")
+    {
+      m4.pco=16089
+    }
+    if(m4.txt=="POCSAG")
+    {
+      m4.pco=65223
+    }
+    if(m4.txt=="M17")
+    {
+      m4.pco=63878
+    }
+  }
+  mqc++
+  if(mqc>=2)
+  {
+    mqc=0
+    if(k1.txt!=mqtk1.txt)
+    {
+      mqtk1.txt=k1.txt
+      strlen k1.txt,mqek1.val
+      mqpk1.val=-1
+      mqx.val=0
+      if(mqek1.val>8)
+      {
+        for(mqn.val=0;mqn.val<mqek1.val;mqn.val++)
+        {
+          substr k1.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=105)
+      {
+        mqek1.val=0
+      }
+      if(mqek1.val>0)
+      {
+        mqek1.val+=10
+      }
+    }
+    if(mqek1.val>0)
+    {
+      mqpk1.val++
+      if(mqpk1.val>=mqek1.val)
+      {
+        mqpk1.val=0
+      }
+      if(mqpk1.val==0||mqpk1.val>6)
+      {
+        mqn.val=mqpk1.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqek1.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr k1.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=k1.txt
+        substr mqw.txt,mqk1.txt,0,21
+      }
+    }
+    if(r1.txt!=mqtr1.txt)
+    {
+      mqtr1.txt=r1.txt
+      strlen r1.txt,mqer1.val
+      mqpr1.val=-1
+      mqx.val=0
+      if(mqer1.val>8)
+      {
+        for(mqn.val=0;mqn.val<mqer1.val;mqn.val++)
+        {
+          substr r1.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=97)
+      {
+        mqer1.val=0
+      }
+      if(mqer1.val>0)
+      {
+        mqer1.val+=10
+      }
+    }
+    if(mqer1.val>0)
+    {
+      mqpr1.val++
+      if(mqpr1.val>=mqer1.val)
+      {
+        mqpr1.val=0
+      }
+      if(mqpr1.val==0||mqpr1.val>6)
+      {
+        mqn.val=mqpr1.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqer1.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr r1.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=r1.txt
+        substr mqw.txt,mqr1.txt,0,20
+      }
+    }
+    if(n1.txt!=mqtn1.txt)
+    {
+      mqtn1.txt=n1.txt
+      strlen n1.txt,mqen1.val
+      mqpn1.val=-1
+      mqx.val=0
+      if(mqen1.val>11)
+      {
+        for(mqn.val=0;mqn.val<mqen1.val;mqn.val++)
+        {
+          substr n1.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=140)
+      {
+        mqen1.val=0
+      }
+      if(mqen1.val>0)
+      {
+        mqen1.val+=10
+      }
+    }
+    if(mqen1.val>0)
+    {
+      mqpn1.val++
+      if(mqpn1.val>=mqen1.val)
+      {
+        mqpn1.val=0
+      }
+      if(mqpn1.val==0||mqpn1.val>6)
+      {
+        mqn.val=mqpn1.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqen1.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr n1.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=n1.txt
+        substr mqw.txt,mqn1.txt,0,28
+      }
+    }
+    if(k2.txt!=mqtk2.txt)
+    {
+      mqtk2.txt=k2.txt
+      strlen k2.txt,mqek2.val
+      mqpk2.val=-1
+      mqx.val=0
+      if(mqek2.val>8)
+      {
+        for(mqn.val=0;mqn.val<mqek2.val;mqn.val++)
+        {
+          substr k2.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=105)
+      {
+        mqek2.val=0
+      }
+      if(mqek2.val>0)
+      {
+        mqek2.val+=10
+      }
+    }
+    if(mqek2.val>0)
+    {
+      mqpk2.val++
+      if(mqpk2.val>=mqek2.val)
+      {
+        mqpk2.val=0
+      }
+      if(mqpk2.val==0||mqpk2.val>6)
+      {
+        mqn.val=mqpk2.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqek2.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr k2.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=k2.txt
+        substr mqw.txt,mqk2.txt,0,21
+      }
+    }
+    if(r2.txt!=mqtr2.txt)
+    {
+      mqtr2.txt=r2.txt
+      strlen r2.txt,mqer2.val
+      mqpr2.val=-1
+      mqx.val=0
+      if(mqer2.val>8)
+      {
+        for(mqn.val=0;mqn.val<mqer2.val;mqn.val++)
+        {
+          substr r2.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=97)
+      {
+        mqer2.val=0
+      }
+      if(mqer2.val>0)
+      {
+        mqer2.val+=10
+      }
+    }
+    if(mqer2.val>0)
+    {
+      mqpr2.val++
+      if(mqpr2.val>=mqer2.val)
+      {
+        mqpr2.val=0
+      }
+      if(mqpr2.val==0||mqpr2.val>6)
+      {
+        mqn.val=mqpr2.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqer2.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr r2.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=r2.txt
+        substr mqw.txt,mqr2.txt,0,20
+      }
+    }
+    if(n2.txt!=mqtn2.txt)
+    {
+      mqtn2.txt=n2.txt
+      strlen n2.txt,mqen2.val
+      mqpn2.val=-1
+      mqx.val=0
+      if(mqen2.val>11)
+      {
+        for(mqn.val=0;mqn.val<mqen2.val;mqn.val++)
+        {
+          substr n2.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=140)
+      {
+        mqen2.val=0
+      }
+      if(mqen2.val>0)
+      {
+        mqen2.val+=10
+      }
+    }
+    if(mqen2.val>0)
+    {
+      mqpn2.val++
+      if(mqpn2.val>=mqen2.val)
+      {
+        mqpn2.val=0
+      }
+      if(mqpn2.val==0||mqpn2.val>6)
+      {
+        mqn.val=mqpn2.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqen2.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr n2.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=n2.txt
+        substr mqw.txt,mqn2.txt,0,28
+      }
+    }
+    if(k3.txt!=mqtk3.txt)
+    {
+      mqtk3.txt=k3.txt
+      strlen k3.txt,mqek3.val
+      mqpk3.val=-1
+      mqx.val=0
+      if(mqek3.val>8)
+      {
+        for(mqn.val=0;mqn.val<mqek3.val;mqn.val++)
+        {
+          substr k3.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=105)
+      {
+        mqek3.val=0
+      }
+      if(mqek3.val>0)
+      {
+        mqek3.val+=10
+      }
+    }
+    if(mqek3.val>0)
+    {
+      mqpk3.val++
+      if(mqpk3.val>=mqek3.val)
+      {
+        mqpk3.val=0
+      }
+      if(mqpk3.val==0||mqpk3.val>6)
+      {
+        mqn.val=mqpk3.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqek3.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr k3.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=k3.txt
+        substr mqw.txt,mqk3.txt,0,21
+      }
+    }
+    if(r3.txt!=mqtr3.txt)
+    {
+      mqtr3.txt=r3.txt
+      strlen r3.txt,mqer3.val
+      mqpr3.val=-1
+      mqx.val=0
+      if(mqer3.val>8)
+      {
+        for(mqn.val=0;mqn.val<mqer3.val;mqn.val++)
+        {
+          substr r3.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=97)
+      {
+        mqer3.val=0
+      }
+      if(mqer3.val>0)
+      {
+        mqer3.val+=10
+      }
+    }
+    if(mqer3.val>0)
+    {
+      mqpr3.val++
+      if(mqpr3.val>=mqer3.val)
+      {
+        mqpr3.val=0
+      }
+      if(mqpr3.val==0||mqpr3.val>6)
+      {
+        mqn.val=mqpr3.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqer3.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr r3.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=r3.txt
+        substr mqw.txt,mqr3.txt,0,20
+      }
+    }
+    if(n3.txt!=mqtn3.txt)
+    {
+      mqtn3.txt=n3.txt
+      strlen n3.txt,mqen3.val
+      mqpn3.val=-1
+      mqx.val=0
+      if(mqen3.val>11)
+      {
+        for(mqn.val=0;mqn.val<mqen3.val;mqn.val++)
+        {
+          substr n3.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=140)
+      {
+        mqen3.val=0
+      }
+      if(mqen3.val>0)
+      {
+        mqen3.val+=10
+      }
+    }
+    if(mqen3.val>0)
+    {
+      mqpn3.val++
+      if(mqpn3.val>=mqen3.val)
+      {
+        mqpn3.val=0
+      }
+      if(mqpn3.val==0||mqpn3.val>6)
+      {
+        mqn.val=mqpn3.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqen3.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr n3.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=n3.txt
+        substr mqw.txt,mqn3.txt,0,28
+      }
+    }
+    if(k4.txt!=mqtk4.txt)
+    {
+      mqtk4.txt=k4.txt
+      strlen k4.txt,mqek4.val
+      mqpk4.val=-1
+      mqx.val=0
+      if(mqek4.val>8)
+      {
+        for(mqn.val=0;mqn.val<mqek4.val;mqn.val++)
+        {
+          substr k4.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=105)
+      {
+        mqek4.val=0
+      }
+      if(mqek4.val>0)
+      {
+        mqek4.val+=10
+      }
+    }
+    if(mqek4.val>0)
+    {
+      mqpk4.val++
+      if(mqpk4.val>=mqek4.val)
+      {
+        mqpk4.val=0
+      }
+      if(mqpk4.val==0||mqpk4.val>6)
+      {
+        mqn.val=mqpk4.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqek4.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr k4.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=k4.txt
+        substr mqw.txt,mqk4.txt,0,21
+      }
+    }
+    if(r4.txt!=mqtr4.txt)
+    {
+      mqtr4.txt=r4.txt
+      strlen r4.txt,mqer4.val
+      mqpr4.val=-1
+      mqx.val=0
+      if(mqer4.val>8)
+      {
+        for(mqn.val=0;mqn.val<mqer4.val;mqn.val++)
+        {
+          substr r4.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=97)
+      {
+        mqer4.val=0
+      }
+      if(mqer4.val>0)
+      {
+        mqer4.val+=10
+      }
+    }
+    if(mqer4.val>0)
+    {
+      mqpr4.val++
+      if(mqpr4.val>=mqer4.val)
+      {
+        mqpr4.val=0
+      }
+      if(mqpr4.val==0||mqpr4.val>6)
+      {
+        mqn.val=mqpr4.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqer4.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr r4.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=r4.txt
+        substr mqw.txt,mqr4.txt,0,20
+      }
+    }
+    if(n4.txt!=mqtn4.txt)
+    {
+      mqtn4.txt=n4.txt
+      strlen n4.txt,mqen4.val
+      mqpn4.val=-1
+      mqx.val=0
+      if(mqen4.val>11)
+      {
+        for(mqn.val=0;mqn.val<mqen4.val;mqn.val++)
+        {
+          substr n4.txt,mqs.txt,mqn.val,1
+          spstr "WŴÆŒœ%MæĦ@GHNOQmÐÑÒÓÔÕÖØďĐĜĞĠĢĤŃŅŇŊŌŎŐ&4ACDKUVwÀÁÂÃÄÅÇÙÚÛ",mqw.txt,mqs.txt,0
+          strlen mqw.txt,mql.val
+          if(mql.val==57)
+          {
+            spstr "ÜĀĂĄĆĈĊČĎđĶŉŨŪŬŮŰŲŵ#$*+/02356789<=>?BEPRSXYZbdgopq~ÈÉÊËÝÞßðòóôõö",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==121)
+          {
+            spstr "øþÿĒĔĖĘęĚĝğġģĥĿŁōŏőŔŖŘŚŜŞŠŶŸŹŻŽȘ1FLT^_acehknuvxyzÏàáâãäå",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==177)
+          {
+            spstr "çèéêëñùúûüýāăąćĉċčēĕėěħĲĳĴķĸĹĻĽńņňŋŢŤťŦũūŭůűųŷźž",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==225)
+          {
+            spstr "Ț`rsÎîïĨĩĪĬĵľŀłŕŗřśŝşšţżș !'(),.:;IJ[]ft{|}ÌÍìīĭĮİŧț-ijlíįıĺ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          if(mql.val==285)
+          {
+            spstr "ļ",mqw.txt,mqs.txt,0
+            strlen mqw.txt,mqk.val
+            mql.val+=mqk.val
+          }
+          mqx.val+=3
+          if(mql.val<2)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<5)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<9)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<38)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<76)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<153)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<226)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<250)
+          {
+            mqx.val+=1
+          }
+          if(mql.val<277)
+          {
+            mqx.val+=1
+          }
+          if(mql.val>=286)
+          {
+            mqx.val+=9
+          }
+        }
+      }
+      if(mqx.val<=140)
+      {
+        mqen4.val=0
+      }
+      if(mqen4.val>0)
+      {
+        mqen4.val+=10
+      }
+    }
+    if(mqen4.val>0)
+    {
+      mqpn4.val++
+      if(mqpn4.val>=mqen4.val)
+      {
+        mqpn4.val=0
+      }
+      if(mqpn4.val==0||mqpn4.val>6)
+      {
+        mqn.val=mqpn4.val-6
+        if(mqn.val<0)
+        {
+          mqn.val=0
+        }
+        mql.val=mqen4.val-6-mqn.val
+        if(mql.val<=4)
+        {
+          substr mqg.txt,mqw.txt,0,mql.val
+        }
+        if(mql.val>4)
+        {
+          mql.val-=4
+          substr n4.txt,mqw.txt,mqn.val,mql.val
+          mqw.txt+="    "
+        }
+        mqw.txt+=n4.txt
+        substr mqw.txt,mqn4.txt,0,28
+      }
+    }
+  }
+  fxs0++
+  if(fxs0>=88)
+  {
+    fxs0=0
+  }
+  fxt0=fxs0%22
+  fxt1=fxs0%44
+  if(fxt0>=0)
+  {
+    if(fxt0<10)
+    {
+      if(fxt0==0)
+      {
+        xpic 8,4,8,8,312,590,305
+        xpic 129,6,5,14,19,411,304
+        xpic 4,213,8,8,192,622,305
+        xpic 273,215,8,8,248,606,305
+      }
+      if(fxt0==1)
+      {
+        xpic 10,5,11,20,160,106,304
+        xpic 128,6,15,15,344,308,304
+        xpic 4,213,8,8,192,622,305
+        xpic 273,215,8,8,248,606,305
+      }
+      if(fxt0==2)
+      {
+        xpic 10,5,21,21,379,1490,303
+        xpic 128,5,23,16,57,292,304
+        xpic 30,219,35,13,108,438,304
+        xpic 290,215,80,20,0,30,303
+      }
+      if(fxt0==3)
+      {
+        xpic 10,5,29,21,263,65,304
+        xpic 128,5,36,16,308,276,304
+        xpic 30,219,35,13,108,438,304
+        xpic 290,215,80,20,0,30,303
+      }
+      if(fxt0==4)
+      {
+        xpic 10,5,35,21,166,65,304
+        xpic 128,5,47,17,159,178,304
+        xpic 30,219,36,13,0,438,304
+        xpic 290,215,81,21,207,22,304
+      }
+      if(fxt0==5)
+      {
+        xpic 10,5,43,21,87,65,304
+        xpic 129,5,55,17,114,144,304
+        xpic 30,219,36,13,0,438,304
+        xpic 290,215,81,21,207,22,304
+      }
+      if(fxt0==6)
+      {
+        xpic 10,5,54,21,345,1578,303
+        xpic 139,5,55,17,169,144,304
+        xpic 30,219,36,13,36,438,304
+        xpic 290,215,81,21,288,22,304
+      }
+      if(fxt0==7)
+      {
+        xpic 19,5,50,21,342,44,304
+        xpic 148,5,55,17,224,144,304
+        xpic 30,219,36,13,36,438,304
+        xpic 290,215,81,21,288,22,304
+      }
+      if(fxt0==8)
+      {
+        xpic 26,5,52,21,137,44,304
+        xpic 158,5,55,17,279,144,304
+        xpic 30,219,36,13,36,438,304
+        xpic 290,215,81,21,288,22,304
+      }
+      if(fxt0==9)
+      {
+        xpic 32,5,56,21,81,44,304
+        xpic 168,5,55,17,334,144,304
+        xpic 30,219,36,13,36,438,304
+        xpic 290,215,81,21,288,22,304
+      }
+    }
+  }
+  if(fxt0>=10)
+  {
+    if(fxt0<20)
+    {
+      if(fxt0==10)
+      {
+        xpic 41,6,53,20,160,30,303
+        xpic 181,5,53,16,166,276,304
+        xpic 30,219,36,13,36,438,304
+        xpic 290,215,81,21,288,22,304
+      }
+      if(fxt0==11)
+      {
+        xpic 47,5,55,21,345,1534,303
+        xpic 187,5,57,16,128,195,304
+        xpic 30,219,36,13,0,438,304
+        xpic 290,215,81,21,207,22,304
+      }
+      if(fxt0==12)
+      {
+        xpic 55,5,52,21,189,44,304
+        xpic 199,6,52,15,108,308,304
+        xpic 30,219,36,13,36,438,304
+        xpic 290,215,81,21,288,22,304
+      }
+      if(fxt0==13)
+      {
+        xpic 64,5,44,21,0,65,304
+        xpic 208,6,54,15,0,308,304
+        xpic 30,219,36,13,0,438,304
+        xpic 290,215,81,21,207,22,304
+      }
+      if(fxt0==14)
+      {
+        xpic 75,5,33,21,201,65,304
+        xpic 218,5,45,17,299,178,304
+        xpic 30,219,36,13,0,438,304
+        xpic 290,215,81,21,207,22,304
+      }
+      if(fxt0==15)
+      {
+        xpic 84,5,24,21,292,65,304
+        xpic 227,5,37,17,344,178,304
+        xpic 30,219,36,13,72,438,304
+        xpic 290,215,81,21,0,44,304
+      }
+      if(fxt0==16)
+      {
+        xpic 87,5,21,21,360,65,304
+        xpic 238,5,26,17,36,195,304
+        xpic 30,219,36,13,0,438,304
+        xpic 290,215,81,21,207,22,304
+      }
+      if(fxt0==17)
+      {
+        xpic 97,6,10,20,390,1468,303
+        xpic 247,6,16,16,101,292,304
+        xpic 30,219,36,13,72,438,304
+        xpic 290,215,81,21,0,44,304
+      }
+      if(fxt0==18)
+      {
+        xpic 103,21,3,4,396,1348,304
+        xpic 257,13,5,7,280,686,305
+        xpic 30,219,35,13,108,438,304
+        xpic 290,215,80,20,0,30,303
+      }
+      if(fxt0==19)
+      {
+        xpic 8,4,8,8,312,590,305
+        xpic 127,5,8,8,184,622,305
+        xpic 30,219,35,13,143,438,304
+        xpic 290,215,80,20,80,30,303
+      }
+    }
+  }
+  if(fxt0>=20)
+  {
+    if(fxt0<30)
+    {
+      if(fxt0==20)
+      {
+        xpic 8,4,8,8,312,590,305
+        xpic 127,5,8,8,184,622,305
+        xpic 4,213,8,8,192,622,305
+        xpic 273,215,8,8,248,606,305
+      }
+      if(fxt0==21)
+      {
+        xpic 8,4,8,8,312,590,305
+        xpic 127,5,8,8,184,622,305
+        xpic 4,213,8,8,192,622,305
+        xpic 273,215,8,8,248,606,305
+      }
+    }
+  }
+  if(fxt1>=0)
+  {
+    if(fxt1<10)
+    {
+      if(fxt1==0)
+      {
+        xpic 0,32,12,14,328,368,304
+        xpic 388,32,12,9,0,450,305
+        xpic 390,41,10,5,389,797,305
+        xpic 0,199,12,11,312,1348,304
+        xpic 388,206,12,4,108,1037,305
+        xpic 390,199,10,7,119,665,305
+        xpic 391,46,9,84,105,228,303
+        xpic 391,130,9,69,114,72,303
+        xpic 0,46,9,153,141,84,303
+        xpic 12,32,1,8,399,1048,303
+        xpic 13,32,56,8,5,486,305
+        xpic 69,32,319,8,61,502,305
+        xpic 220,40,5,1,75,1182,305
+        xpic 225,40,163,1,217,1172,305
+        xpic 12,206,219,4,181,1013,305
+        xpic 231,206,157,4,0,1017,305
+        xpic 12,204,1,2,399,1062,304
+        xpic 13,204,56,2,182,1147,305
+        xpic 69,204,8,2,248,1159,305
+        xpic 380,216,16,17,96,195,304
+      }
+      if(fxt1==1)
+      {
+        xpic 0,32,12,14,340,368,304
+        xpic 388,32,12,9,12,450,305
+        xpic 390,41,10,5,390,807,305
+        xpic 0,199,12,11,324,1348,304
+        xpic 388,206,12,4,120,1037,305
+        xpic 390,199,10,7,129,665,305
+        xpic 391,46,9,110,105,202,303
+        xpic 391,156,9,43,114,72,303
+        xpic 0,46,9,153,141,110,303
+        xpic 12,32,1,8,399,1103,303
+        xpic 13,32,21,8,301,518,305
+        xpic 34,32,35,8,0,486,305
+        xpic 69,32,319,8,35,502,305
+        xpic 220,40,5,1,80,1182,305
+        xpic 225,40,163,1,191,1172,305
+        xpic 12,206,193,4,207,1013,305
+        xpic 205,206,183,4,0,1017,305
+        xpic 12,204,1,2,399,1099,304
+        xpic 13,204,56,2,208,1147,305
+        xpic 69,204,8,2,256,1159,305
+        xpic 380,217,16,17,112,195,304
+      }
+      if(fxt1==2)
+      {
+        xpic 0,32,12,14,352,368,304
+        xpic 388,32,12,9,24,450,305
+        xpic 390,41,10,5,390,812,305
+        xpic 0,199,12,11,336,1348,304
+        xpic 388,206,12,4,132,1037,305
+        xpic 390,199,10,7,139,665,305
+        xpic 391,46,9,135,105,177,303
+        xpic 391,181,9,18,114,72,303
+        xpic 0,46,9,153,141,135,303
+        xpic 12,32,1,8,399,1160,303
+        xpic 13,32,46,8,276,518,305
+        xpic 59,32,10,8,0,486,305
+        xpic 69,32,319,8,10,502,305
+        xpic 220,40,5,1,85,1182,305
+        xpic 225,40,163,1,166,1172,305
+        xpic 12,206,168,4,232,1013,305
+        xpic 180,206,208,4,0,1017,305
+        xpic 12,204,1,2,399,1147,304
+        xpic 13,204,56,2,233,1147,305
+        xpic 69,204,8,2,264,1159,305
+        xpic 373,210,27,30,282,825,303
+      }
+      if(fxt1==3)
+      {
+        xpic 0,32,12,14,364,368,304
+        xpic 388,32,12,9,36,450,305
+        xpic 390,41,10,5,390,817,305
+        xpic 0,199,12,11,348,1348,304
+        xpic 388,206,12,4,144,1037,305
+        xpic 390,199,10,7,149,665,305
+        xpic 391,46,9,153,105,152,303
+        xpic 0,46,9,152,141,160,303
+        xpic 0,198,9,1,150,72,303
+        xpic 12,32,1,8,399,1188,303
+        xpic 13,32,56,8,251,518,305
+        xpic 69,32,15,8,307,526,305
+        xpic 84,32,304,8,0,502,305
+        xpic 220,40,5,1,85,1182,305
+        xpic 225,40,163,1,141,1172,305
+        xpic 12,206,143,4,257,1013,305
+        xpic 155,206,233,4,0,1017,305
+        xpic 12,204,1,2,399,1159,304
+        xpic 13,204,56,2,258,1147,305
+        xpic 69,204,8,2,272,1159,305
+        xpic 373,210,27,30,309,825,303
+      }
+      if(fxt1==4)
+      {
+        xpic 0,32,12,14,376,368,304
+        xpic 388,32,12,9,48,450,305
+        xpic 390,41,10,5,390,822,305
+        xpic 0,199,12,11,360,1348,304
+        xpic 388,206,12,4,156,1037,305
+        xpic 390,199,10,7,159,665,305
+        xpic 391,46,9,153,105,126,303
+        xpic 0,46,9,126,141,186,303
+        xpic 0,172,9,27,150,72,303
+        xpic 12,32,1,8,399,1328,303
+        xpic 13,32,56,8,225,518,305
+        xpic 69,32,41,8,281,526,305
+        xpic 110,32,278,8,0,502,305
+        xpic 220,40,5,1,85,1182,305
+        xpic 225,40,163,1,115,1172,305
+        xpic 12,206,117,4,283,1013,305
+        xpic 129,206,259,4,0,1017,305
+        xpic 12,204,1,2,399,1348,304
+        xpic 13,204,56,2,284,1147,305
+        xpic 69,204,8,2,280,1159,305
+        xpic 373,210,27,30,336,825,303
+      }
+      if(fxt1==5)
+      {
+        xpic 0,32,12,14,388,368,304
+        xpic 388,32,12,9,60,450,305
+        xpic 390,41,10,5,390,827,305
+        xpic 0,199,12,11,372,1348,304
+        xpic 388,206,12,4,168,1037,305
+        xpic 390,199,10,7,169,665,305
+        xpic 391,46,9,153,105,100,303
+        xpic 0,46,9,100,141,212,303
+        xpic 0,146,9,53,150,72,303
+        xpic 12,32,1,8,399,1353,303
+        xpic 13,32,56,8,199,518,305
+        xpic 69,32,67,8,255,526,305
+        xpic 136,32,252,8,0,502,305
+        xpic 220,40,5,1,90,1182,305
+        xpic 225,40,163,1,89,1172,305
+        xpic 12,206,91,4,309,1013,305
+        xpic 103,206,285,4,0,1017,305
+        xpic 12,204,1,2,399,1359,304
+        xpic 13,204,56,2,310,1147,305
+        xpic 69,204,8,2,288,1159,305
+        xpic 373,210,27,30,363,825,303
+      }
+      if(fxt1==6)
+      {
+        xpic 0,32,12,14,351,383,304
+        xpic 388,32,12,9,72,450,305
+        xpic 390,41,10,5,390,832,305
+        xpic 0,199,12,11,384,1348,304
+        xpic 388,206,12,4,180,1037,305
+        xpic 390,199,10,7,179,665,305
+        xpic 391,46,9,153,105,75,303
+        xpic 0,46,9,75,141,237,303
+        xpic 0,121,9,78,150,72,303
+        xpic 12,32,1,8,399,1378,303
+        xpic 13,32,56,8,174,518,305
+        xpic 69,32,92,8,230,526,305
+        xpic 161,32,227,8,0,502,305
+        xpic 220,40,5,1,95,1182,305
+        xpic 225,40,163,1,64,1172,305
+        xpic 12,206,66,4,334,1013,305
+        xpic 78,206,310,4,0,1017,305
+        xpic 12,204,1,2,399,170,305
+        xpic 13,204,56,2,335,1147,305
+        xpic 69,204,8,2,288,1159,305
+        xpic 373,210,27,30,255,881,303
+      }
+      if(fxt1==7)
+      {
+        xpic 0,32,12,14,363,383,304
+        xpic 388,32,12,9,84,450,305
+        xpic 390,41,10,5,390,837,305
+        xpic 0,199,12,11,0,1359,304
+        xpic 388,206,12,4,192,1037,305
+        xpic 390,199,10,7,189,665,305
+        xpic 391,46,9,22,123,290,303
+        xpic 391,68,9,131,105,72,303
+        xpic 0,46,9,50,141,262,303
+        xpic 0,96,9,103,150,72,303
+        xpic 12,32,1,8,399,1401,303
+        xpic 13,32,56,8,149,518,305
+        xpic 69,32,117,8,205,526,305
+        xpic 186,32,202,8,0,502,305
+        xpic 220,40,5,1,95,1182,305
+        xpic 225,40,163,1,39,1172,305
+        xpic 12,206,41,4,359,1013,305
+        xpic 53,206,335,4,0,1017,305
+        xpic 12,204,1,2,399,180,305
+        xpic 13,204,40,2,360,1147,305
+        xpic 53,204,16,2,0,1149,305
+        xpic 69,204,8,2,296,1159,305
+        xpic 373,210,27,30,282,881,303
+      }
+      if(fxt1==8)
+      {
+        xpic 0,32,12,14,375,383,304
+        xpic 388,32,12,9,96,450,305
+        xpic 390,41,10,5,390,842,305
+        xpic 0,199,12,11,12,1359,304
+        xpic 388,206,12,4,204,1037,305
+        xpic 390,199,10,7,199,665,305
+        xpic 391,46,9,48,123,264,303
+        xpic 391,94,9,105,105,72,303
+        xpic 0,46,9,24,141,288,303
+        xpic 0,70,9,129,150,72,303
+        xpic 12,32,1,8,398,1446,303
+        xpic 13,32,56,8,123,518,305
+        xpic 69,32,143,8,179,526,305
+        xpic 212,32,176,8,0,502,305
+        xpic 220,40,5,1,100,1182,305
+        xpic 225,40,163,1,13,1172,305
+        xpic 12,206,15,4,385,1013,305
+        xpic 27,206,361,4,0,1017,305
+        xpic 12,204,1,2,399,190,305
+        xpic 13,204,14,2,386,1147,305
+        xpic 27,204,42,2,0,1149,305
+        xpic 69,204,8,2,304,1159,305
+        xpic 373,210,27,30,309,881,303
+      }
+      if(fxt1==9)
+      {
+        xpic 0,32,12,14,387,383,304
+        xpic 388,32,12,9,108,450,305
+        xpic 390,41,10,5,390,847,305
+        xpic 0,199,12,11,24,1359,304
+        xpic 388,206,12,4,216,1037,305
+        xpic 390,199,10,7,209,665,305
+        xpic 391,46,9,74,123,238,303
+        xpic 391,120,9,79,105,72,303
+        xpic 0,46,9,153,150,74,303
+        xpic 12,32,1,8,399,1446,303
+        xpic 13,32,56,8,97,518,305
+        xpic 69,32,169,8,153,526,305
+        xpic 238,32,150,8,0,502,305
+        xpic 220,40,5,1,105,1182,305
+        xpic 225,40,13,1,309,1175,305
+        xpic 238,40,150,1,0,1172,305
+        xpic 12,206,376,4,11,1017,305
+        xpic 12,204,1,2,399,200,305
+        xpic 13,204,56,2,12,1149,305
+        xpic 69,204,8,2,312,1159,305
+        xpic 373,210,27,30,336,881,303
+      }
+    }
+  }
+  if(fxt1>=10)
+  {
+    if(fxt1<20)
+    {
+      if(fxt1==10)
+      {
+        xpic 0,32,12,14,0,397,304
+        xpic 388,32,12,9,120,450,305
+        xpic 390,41,10,5,390,852,305
+        xpic 0,199,12,11,36,1359,304
+        xpic 388,206,12,4,228,1037,305
+        xpic 390,199,10,7,219,665,305
+        xpic 391,46,9,99,123,213,303
+        xpic 391,145,9,54,105,72,303
+        xpic 0,46,9,153,150,99,303
+        xpic 12,32,1,8,399,1556,303
+        xpic 13,32,56,8,72,518,305
+        xpic 69,32,194,8,128,526,305
+        xpic 263,32,125,8,0,502,305
+        xpic 220,40,5,1,110,1182,305
+        xpic 225,40,38,1,284,1175,305
+        xpic 263,40,125,1,0,1172,305
+        xpic 12,206,364,4,36,1017,305
+        xpic 376,206,12,4,0,1029,305
+        xpic 12,204,1,2,399,200,305
+        xpic 13,204,56,2,37,1149,305
+        xpic 69,204,8,2,320,1159,305
+        xpic 373,210,27,30,363,881,303
+      }
+      if(fxt1==11)
+      {
+        xpic 0,32,12,14,12,397,304
+        xpic 388,32,12,9,132,450,305
+        xpic 390,41,10,5,390,857,305
+        xpic 0,199,12,11,48,1359,304
+        xpic 388,206,12,4,240,1037,305
+        xpic 390,199,10,7,229,665,305
+        xpic 391,46,9,124,123,188,303
+        xpic 391,170,9,29,105,72,303
+        xpic 0,46,9,153,150,124,303
+        xpic 12,32,1,8,399,1578,303
+        xpic 13,32,56,8,47,518,305
+        xpic 69,32,219,8,103,526,305
+        xpic 288,32,100,8,0,502,305
+        xpic 220,40,5,1,110,1182,305
+        xpic 225,40,63,1,259,1175,305
+        xpic 288,40,100,1,0,1172,305
+        xpic 12,206,339,4,61,1017,305
+        xpic 351,206,37,4,0,1029,305
+        xpic 12,204,1,2,399,210,305
+        xpic 13,204,56,2,62,1149,305
+        xpic 69,204,8,2,328,1159,305
+        xpic 373,210,27,30,255,937,303
+      }
+      if(fxt1==12)
+      {
+        xpic 0,32,12,14,24,397,304
+        xpic 388,32,12,9,144,450,305
+        xpic 390,41,10,5,390,862,305
+        xpic 0,199,12,11,60,1359,304
+        xpic 388,206,12,4,252,1037,305
+        xpic 390,199,10,7,239,665,305
+        xpic 391,46,9,150,123,162,303
+        xpic 391,196,9,3,105,72,303
+        xpic 0,46,9,153,150,150,303
+        xpic 12,32,1,8,398,0,304
+        xpic 13,32,56,8,21,518,305
+        xpic 69,32,245,8,77,526,305
+        xpic 314,32,74,8,0,502,305
+        xpic 220,40,5,1,110,1182,305
+        xpic 225,40,89,1,233,1175,305
+        xpic 314,40,74,1,0,1172,305
+        xpic 12,206,313,4,87,1017,305
+        xpic 325,206,63,4,0,1029,305
+        xpic 12,204,1,2,399,210,305
+        xpic 13,204,56,2,88,1149,305
+        xpic 69,204,8,2,336,1159,305
+        xpic 373,210,27,30,282,937,303
+      }
+      if(fxt1==13)
+      {
+        xpic 0,32,12,14,36,397,304
+        xpic 388,32,12,9,156,450,305
+        xpic 390,41,10,5,390,867,305
+        xpic 0,199,12,11,72,1359,304
+        xpic 388,206,12,4,264,1037,305
+        xpic 390,199,10,7,249,665,305
+        xpic 391,46,9,153,123,136,303
+        xpic 0,46,9,136,150,176,303
+        xpic 0,182,9,17,159,72,303
+        xpic 12,32,1,8,399,0,304
+        xpic 13,32,5,8,395,494,305
+        xpic 18,32,51,8,0,518,305
+        xpic 69,32,271,8,51,526,305
+        xpic 340,32,48,8,0,502,305
+        xpic 220,40,5,1,115,1182,305
+        xpic 225,40,115,1,207,1175,305
+        xpic 340,40,48,1,0,1172,305
+        xpic 12,206,287,4,113,1017,305
+        xpic 299,206,89,4,0,1029,305
+        xpic 12,204,1,2,399,220,305
+        xpic 13,204,56,2,114,1149,305
+        xpic 69,204,8,2,336,1159,305
+        xpic 373,210,27,30,309,937,303
+      }
+      if(fxt1==14)
+      {
+        xpic 0,32,12,14,48,397,304
+        xpic 388,32,12,9,168,450,305
+        xpic 390,41,10,5,390,872,305
+        xpic 0,199,12,11,84,1359,304
+        xpic 388,206,12,4,276,1037,305
+        xpic 390,199,10,7,259,665,305
+        xpic 391,46,9,153,123,111,303
+        xpic 0,46,9,111,150,201,303
+        xpic 0,157,9,42,159,72,303
+        xpic 12,32,1,8,399,22,304
+        xpic 13,32,30,8,370,494,305
+        xpic 43,32,26,8,0,518,305
+        xpic 69,32,296,8,26,526,305
+        xpic 365,32,23,8,0,502,305
+        xpic 220,40,5,1,115,1182,305
+        xpic 225,40,140,1,182,1175,305
+        xpic 365,40,23,1,0,1172,305
+        xpic 12,206,262,4,138,1017,305
+        xpic 274,206,114,4,0,1029,305
+        xpic 12,204,1,2,398,250,305
+        xpic 13,204,56,2,139,1149,305
+        xpic 69,204,8,2,344,1159,305
+        xpic 373,210,27,30,336,937,303
+      }
+      if(fxt1==15)
+      {
+        xpic 0,32,12,14,60,397,304
+        xpic 388,32,12,9,180,450,305
+        xpic 390,41,10,5,372,972,305
+        xpic 0,199,12,11,96,1359,304
+        xpic 388,206,12,4,288,1037,305
+        xpic 390,199,10,7,269,665,305
+        xpic 391,46,9,153,123,86,303
+        xpic 0,46,9,86,150,226,303
+        xpic 0,132,9,67,159,72,303
+        xpic 12,32,1,8,399,65,304
+        xpic 13,32,55,8,345,494,305
+        xpic 68,32,1,8,0,518,305
+        xpic 69,32,319,8,1,526,305
+        xpic 220,40,5,1,120,1182,305
+        xpic 225,40,163,1,157,1175,305
+        xpic 12,206,237,4,163,1017,305
+        xpic 249,206,139,4,0,1029,305
+        xpic 12,204,1,2,399,250,305
+        xpic 13,204,56,2,164,1149,305
+        xpic 69,204,8,2,352,1159,305
+        xpic 373,210,27,30,363,937,303
+      }
+      if(fxt1==16)
+      {
+        xpic 0,32,12,14,72,397,304
+        xpic 388,32,12,9,192,450,305
+        xpic 390,41,10,5,382,972,305
+        xpic 0,199,12,11,108,1359,304
+        xpic 388,206,12,4,300,1037,305
+        xpic 390,199,10,7,279,665,305
+        xpic 391,46,9,12,72,702,303
+        xpic 391,58,9,141,123,72,303
+        xpic 0,46,9,60,150,252,303
+        xpic 0,106,9,93,159,72,303
+        xpic 12,32,1,8,399,30,303
+        xpic 13,32,56,8,319,494,305
+        xpic 69,32,25,8,375,510,305
+        xpic 94,32,294,8,0,526,305
+        xpic 220,40,5,1,125,1182,305
+        xpic 225,40,163,1,131,1175,305
+        xpic 12,206,211,4,189,1017,305
+        xpic 223,206,165,4,0,1029,305
+        xpic 12,204,1,2,398,260,305
+        xpic 13,204,56,2,190,1149,305
+        xpic 69,204,8,2,360,1159,305
+        xpic 373,210,27,30,253,993,303
+      }
+      if(fxt1==17)
+      {
+        xpic 0,32,12,14,84,397,304
+        xpic 388,32,12,9,204,450,305
+        xpic 390,41,10,5,0,977,305
+        xpic 0,199,12,11,120,1359,304
+        xpic 388,206,12,4,312,1037,305
+        xpic 390,199,10,7,289,665,305
+        xpic 391,46,9,38,72,676,303
+        xpic 391,84,9,115,123,72,303
+        xpic 0,46,9,34,150,278,303
+        xpic 0,80,9,119,159,72,303
+        xpic 12,32,1,8,399,106,304
+        xpic 13,32,56,8,293,494,305
+        xpic 69,32,51,8,349,510,305
+        xpic 120,32,268,8,0,526,305
+        xpic 220,40,5,1,125,1182,305
+        xpic 225,40,163,1,105,1175,305
+        xpic 12,206,185,4,215,1017,305
+        xpic 197,206,191,4,0,1029,305
+        xpic 12,204,1,2,399,260,305
+        xpic 13,204,56,2,216,1149,305
+        xpic 69,204,8,2,368,1159,305
+        xpic 373,210,27,30,280,993,303
+      }
+      if(fxt1==18)
+      {
+        xpic 0,32,12,14,96,397,304
+        xpic 388,32,12,9,216,450,305
+        xpic 390,41,10,5,10,977,305
+        xpic 0,199,12,11,132,1359,304
+        xpic 388,206,12,4,324,1037,305
+        xpic 390,199,10,7,299,665,305
+        xpic 391,46,9,63,72,651,303
+        xpic 391,109,9,90,123,72,303
+        xpic 0,46,9,9,150,303,303
+        xpic 0,55,9,144,159,72,303
+        xpic 12,32,1,8,399,126,304
+        xpic 13,32,56,8,268,494,305
+        xpic 69,32,76,8,324,510,305
+        xpic 145,32,243,8,0,526,305
+        xpic 220,40,5,1,130,1182,305
+        xpic 225,40,163,1,80,1175,305
+        xpic 12,206,160,4,240,1017,305
+        xpic 172,206,216,4,0,1029,305
+        xpic 12,204,1,2,399,280,305
+        xpic 13,204,56,2,241,1149,305
+        xpic 69,204,8,2,376,1159,305
+        xpic 373,210,27,30,307,993,303
+      }
+      if(fxt1==19)
+      {
+        xpic 0,32,12,14,108,397,304
+        xpic 388,32,12,9,228,450,305
+        xpic 390,41,10,5,20,977,305
+        xpic 0,199,12,11,144,1359,304
+        xpic 388,206,12,4,336,1037,305
+        xpic 390,199,10,7,309,665,305
+        xpic 391,46,9,88,72,626,303
+        xpic 391,134,9,65,123,72,303
+        xpic 0,46,9,153,159,88,303
+        xpic 12,32,1,8,398,144,304
+        xpic 13,32,56,8,243,494,305
+        xpic 69,32,101,8,299,510,305
+        xpic 170,32,218,8,0,526,305
+        xpic 220,40,5,1,135,1182,305
+        xpic 225,40,163,1,55,1175,305
+        xpic 12,206,135,4,265,1017,305
+        xpic 147,206,241,4,0,1029,305
+        xpic 12,204,1,2,399,290,305
+        xpic 13,204,56,2,266,1149,305
+        xpic 69,204,8,2,384,1159,305
+        xpic 373,210,27,30,334,993,303
+      }
+    }
+  }
+  if(fxt1>=20)
+  {
+    if(fxt1<30)
+    {
+      if(fxt1==20)
+      {
+        xpic 0,32,12,14,120,397,304
+        xpic 388,32,12,9,240,450,305
+        xpic 390,41,10,5,30,977,305
+        xpic 0,199,12,11,156,1359,304
+        xpic 388,206,12,4,348,1037,305
+        xpic 390,199,10,7,319,665,305
+        xpic 391,46,9,114,72,600,303
+        xpic 391,160,9,39,123,72,303
+        xpic 0,46,9,153,159,114,303
+        xpic 12,32,1,8,399,144,304
+        xpic 13,32,56,8,217,494,305
+        xpic 69,32,127,8,273,510,305
+        xpic 196,32,192,8,0,526,305
+        xpic 220,40,5,1,140,1182,305
+        xpic 225,40,163,1,29,1175,305
+        xpic 12,206,109,4,291,1017,305
+        xpic 121,206,267,4,0,1029,305
+        xpic 12,204,1,2,399,300,305
+        xpic 13,204,56,2,292,1149,305
+        xpic 69,204,8,2,392,1159,305
+        xpic 380,216,17,18,374,106,304
+      }
+      if(fxt1==21)
+      {
+        xpic 0,32,12,14,132,397,304
+        xpic 388,32,12,9,252,450,305
+        xpic 390,41,10,5,40,977,305
+        xpic 0,199,12,11,168,1359,304
+        xpic 388,206,12,4,360,1037,305
+        xpic 390,199,10,7,329,665,305
+        xpic 391,46,9,140,72,574,303
+        xpic 391,186,9,13,123,72,303
+        xpic 0,46,9,153,159,140,303
+        xpic 12,32,1,8,399,161,304
+        xpic 13,32,56,8,191,494,305
+        xpic 69,32,153,8,247,510,305
+        xpic 222,32,166,8,0,526,305
+        xpic 220,40,5,1,140,1182,305
+        xpic 225,40,163,1,3,1175,305
+        xpic 12,206,83,4,317,1017,305
+        xpic 95,206,293,4,0,1029,305
+        xpic 12,204,1,2,399,300,305
+        xpic 13,204,56,2,318,1149,305
+        xpic 69,204,8,2,0,1161,305
+        xpic 380,216,17,17,381,178,304
+      }
+      if(fxt1==22)
+      {
+        xpic 0,32,12,14,144,397,304
+        xpic 388,32,12,9,264,450,305
+        xpic 390,41,10,5,50,977,305
+        xpic 0,199,12,11,180,1359,304
+        xpic 388,206,12,4,372,1037,305
+        xpic 390,199,10,7,339,665,305
+        xpic 391,46,9,3,132,309,303
+        xpic 391,49,9,150,72,552,303
+        xpic 0,46,9,147,159,165,303
+        xpic 0,193,9,6,168,72,303
+        xpic 12,32,1,8,398,178,304
+        xpic 13,32,56,8,166,494,305
+        xpic 69,32,178,8,222,510,305
+        xpic 247,32,141,8,0,526,305
+        xpic 220,40,5,1,145,1182,305
+        xpic 225,40,22,1,378,1173,305
+        xpic 247,40,141,1,0,1175,305
+        xpic 12,206,58,4,342,1017,305
+        xpic 70,206,318,4,0,1029,305
+        xpic 12,204,1,2,399,320,305
+        xpic 13,204,56,2,343,1149,305
+        xpic 69,204,8,2,0,1161,305
+        xpic 380,216,17,17,62,195,304
+      }
+      if(fxt1==23)
+      {
+        xpic 0,32,12,14,156,397,304
+        xpic 388,32,12,9,276,450,305
+        xpic 390,41,10,5,60,977,305
+        xpic 0,199,12,11,192,1359,304
+        xpic 388,206,12,4,384,1037,305
+        xpic 390,199,10,7,349,665,305
+        xpic 391,46,9,28,132,284,303
+        xpic 391,74,9,125,72,552,303
+        xpic 0,46,9,122,159,190,303
+        xpic 0,168,9,31,168,72,303
+        xpic 12,32,1,8,399,178,304
+        xpic 13,32,56,8,141,494,305
+        xpic 69,32,203,8,197,510,305
+        xpic 272,32,116,8,0,526,305
+        xpic 220,40,5,1,150,1182,305
+        xpic 225,40,47,1,353,1173,305
+        xpic 272,40,116,1,0,1175,305
+        xpic 12,206,33,4,367,1017,305
+        xpic 45,206,322,4,0,1029,305
+        xpic 367,206,21,4,0,1013,305
+        xpic 12,204,1,2,399,350,305
+        xpic 13,204,32,2,368,1149,305
+        xpic 45,204,24,2,0,1151,305
+        xpic 69,204,8,2,8,1161,305
+        xpic 380,217,17,17,79,195,304
+      }
+      if(fxt1==24)
+      {
+        xpic 0,32,12,14,168,397,304
+        xpic 388,32,12,9,288,450,305
+        xpic 390,41,10,5,70,977,305
+        xpic 0,199,12,11,204,1359,304
+        xpic 388,206,12,4,0,1041,305
+        xpic 390,199,10,7,359,665,305
+        xpic 391,46,9,54,132,258,303
+        xpic 391,100,9,99,72,552,303
+        xpic 0,46,9,96,159,216,303
+        xpic 0,142,9,57,168,72,303
+        xpic 12,32,1,8,399,195,304
+        xpic 13,32,56,8,115,494,305
+        xpic 69,32,229,8,171,510,305
+        xpic 298,32,90,8,0,526,305
+        xpic 220,40,5,1,150,1182,305
+        xpic 225,40,73,1,327,1173,305
+        xpic 298,40,90,1,0,1175,305
+        xpic 12,206,7,4,393,1017,305
+        xpic 19,206,322,4,0,1029,305
+        xpic 341,206,47,4,0,1013,305
+        xpic 12,204,1,2,398,378,305
+        xpic 13,204,6,2,394,1149,305
+        xpic 19,204,50,2,0,1151,305
+        xpic 69,204,8,2,16,1161,305
+        xpic 373,210,27,30,361,993,303
+      }
+      if(fxt1==25)
+      {
+        xpic 0,32,12,14,180,397,304
+        xpic 388,32,12,9,300,450,305
+        xpic 390,41,10,5,80,977,305
+        xpic 0,199,12,11,216,1359,304
+        xpic 388,206,12,4,12,1041,305
+        xpic 390,199,10,7,369,665,305
+        xpic 391,46,9,80,132,232,303
+        xpic 391,126,9,73,72,552,303
+        xpic 0,46,9,70,159,242,303
+        xpic 0,116,9,83,168,72,303
+        xpic 12,32,1,8,399,212,304
+        xpic 13,32,56,8,89,494,305
+        xpic 69,32,255,8,145,510,305
+        xpic 324,32,64,8,0,526,305
+        xpic 220,40,5,1,150,1182,305
+        xpic 225,40,99,1,301,1173,305
+        xpic 324,40,64,1,0,1175,305
+        xpic 12,206,303,4,19,1029,305
+        xpic 315,206,73,4,0,1013,305
+        xpic 12,204,1,2,399,378,305
+        xpic 13,204,56,2,20,1151,305
+        xpic 69,204,8,2,24,1161,305
+        xpic 373,210,27,30,253,1048,303
+      }
+      if(fxt1==26)
+      {
+        xpic 0,32,12,14,192,397,304
+        xpic 388,32,12,9,312,450,305
+        xpic 390,41,10,5,90,977,305
+        xpic 0,199,12,11,228,1359,304
+        xpic 388,206,12,4,24,1041,305
+        xpic 390,199,10,7,379,665,305
+        xpic 391,46,9,105,132,207,303
+        xpic 391,151,9,48,72,552,303
+        xpic 0,46,9,45,159,267,303
+        xpic 0,91,9,108,168,72,303
+        xpic 12,32,1,8,399,228,304
+        xpic 13,32,56,8,64,494,305
+        xpic 69,32,280,8,120,510,305
+        xpic 349,32,39,8,0,526,305
+        xpic 220,40,5,1,155,1182,305
+        xpic 225,40,124,1,276,1173,305
+        xpic 349,40,39,1,0,1175,305
+        xpic 12,206,278,4,44,1029,305
+        xpic 290,206,98,4,0,1013,305
+        xpic 12,204,1,2,399,387,305
+        xpic 13,204,56,2,45,1151,305
+        xpic 69,204,8,2,32,1161,305
+        xpic 373,210,27,30,280,1048,303
+      }
+      if(fxt1==27)
+      {
+        xpic 0,32,12,14,204,397,304
+        xpic 388,32,12,9,324,450,305
+        xpic 390,41,10,5,100,977,305
+        xpic 0,199,12,11,240,1359,304
+        xpic 388,206,12,4,36,1041,305
+        xpic 390,199,10,7,389,665,305
+        xpic 391,46,9,130,132,182,303
+        xpic 391,176,9,23,72,552,303
+        xpic 0,46,9,20,159,292,303
+        xpic 0,66,9,133,168,72,303
+        xpic 12,32,1,8,399,244,304
+        xpic 13,32,56,8,39,494,305
+        xpic 69,32,305,8,95,510,305
+        xpic 374,32,14,8,0,526,305
+        xpic 220,40,5,1,155,1182,305
+        xpic 225,40,149,1,251,1173,305
+        xpic 374,40,14,1,0,1175,305
+        xpic 12,206,253,4,69,1029,305
+        xpic 265,206,123,4,0,1013,305
+        xpic 12,204,1,2,399,387,305
+        xpic 13,204,56,2,70,1151,305
+        xpic 69,204,8,2,40,1161,305
+        xpic 373,210,27,30,307,1048,303
+      }
+      if(fxt1==28)
+      {
+        xpic 0,32,12,14,216,397,304
+        xpic 388,32,12,9,336,450,305
+        xpic 390,41,10,5,110,977,305
+        xpic 0,199,12,11,252,1359,304
+        xpic 388,206,12,4,48,1041,305
+        xpic 390,199,10,7,0,672,305
+        xpic 391,46,9,153,132,156,303
+        xpic 0,46,9,153,168,78,303
+        xpic 12,32,1,8,399,260,304
+        xpic 13,32,56,8,13,494,305
+        xpic 69,32,319,8,69,510,305
+        xpic 220,40,5,1,160,1182,305
+        xpic 225,40,163,1,225,1173,305
+        xpic 12,206,227,4,95,1029,305
+        xpic 239,206,149,4,0,1013,305
+        xpic 12,204,1,2,399,396,305
+        xpic 13,204,56,2,96,1151,305
+        xpic 69,204,8,2,48,1161,305
+        xpic 373,210,27,30,334,1048,303
+      }
+      if(fxt1==29)
+      {
+        xpic 0,32,12,14,228,397,304
+        xpic 388,32,12,9,348,450,305
+        xpic 390,41,10,5,120,977,305
+        xpic 0,199,12,11,264,1359,304
+        xpic 388,206,12,4,60,1041,305
+        xpic 390,199,10,7,10,672,305
+        xpic 391,46,9,153,132,130,303
+        xpic 0,46,9,153,168,104,303
+        xpic 12,32,1,8,399,292,304
+        xpic 13,32,13,8,387,486,305
+        xpic 26,32,43,8,0,494,305
+        xpic 69,32,319,8,43,510,305
+        xpic 220,40,5,1,165,1182,305
+        xpic 225,40,163,1,199,1173,305
+        xpic 12,206,201,4,121,1029,305
+        xpic 213,206,175,4,0,1013,305
+        xpic 12,204,1,2,398,423,305
+        xpic 13,204,56,2,122,1151,305
+        xpic 69,204,8,2,56,1161,305
+        xpic 373,210,27,30,361,1048,303
+      }
+    }
+  }
+  if(fxt1>=30)
+  {
+    if(fxt1<40)
+    {
+      if(fxt1==30)
+      {
+        xpic 0,32,12,14,240,397,304
+        xpic 388,32,12,9,360,450,305
+        xpic 390,41,10,5,130,977,305
+        xpic 0,199,12,11,276,1359,304
+        xpic 388,206,12,4,72,1041,305
+        xpic 390,199,10,7,20,672,305
+        xpic 391,46,9,153,132,105,303
+        xpic 0,46,9,153,168,129,303
+        xpic 12,32,1,8,398,308,304
+        xpic 13,32,38,8,362,486,305
+        xpic 51,32,18,8,0,494,305
+        xpic 69,32,319,8,18,510,305
+        xpic 220,40,5,1,165,1182,305
+        xpic 225,40,163,1,174,1173,305
+        xpic 12,206,176,4,146,1029,305
+        xpic 188,206,200,4,0,1013,305
+        xpic 12,204,1,2,399,423,305
+        xpic 13,204,56,2,147,1151,305
+        xpic 69,204,8,2,56,1161,305
+        xpic 373,210,27,30,0,0,303
+      }
+      if(fxt1==31)
+      {
+        xpic 0,32,12,14,252,397,304
+        xpic 388,32,12,9,372,450,305
+        xpic 390,41,10,5,140,977,305
+        xpic 0,199,12,11,288,1359,304
+        xpic 388,206,12,4,84,1041,305
+        xpic 390,199,10,7,30,672,305
+        xpic 391,46,9,153,132,80,303
+        xpic 0,46,9,153,168,154,303
+        xpic 12,32,1,8,399,308,304
+        xpic 13,32,56,8,337,486,305
+        xpic 69,32,7,8,393,502,305
+        xpic 76,32,312,8,0,510,305
+        xpic 220,40,5,1,165,1182,305
+        xpic 225,40,163,1,149,1173,305
+        xpic 12,206,151,4,171,1029,305
+        xpic 163,206,225,4,0,1013,305
+        xpic 12,204,1,2,399,432,305
+        xpic 13,204,56,2,172,1151,305
+        xpic 69,204,8,2,64,1161,305
+        xpic 373,210,27,30,27,0,303
+      }
+      if(fxt1==32)
+      {
+        xpic 0,32,12,14,264,397,304
+        xpic 388,32,12,9,384,450,305
+        xpic 390,41,10,5,150,977,305
+        xpic 0,199,12,11,300,1359,304
+        xpic 388,206,12,4,96,1041,305
+        xpic 390,199,10,7,40,672,305
+        xpic 391,46,9,18,114,294,303
+        xpic 391,64,9,135,132,72,303
+        xpic 0,46,9,132,168,180,303
+        xpic 0,178,9,21,81,552,303
+        xpic 12,32,1,8,399,323,304
+        xpic 13,32,56,8,311,486,305
+        xpic 69,32,33,8,367,502,305
+        xpic 102,32,286,8,0,510,305
+        xpic 220,40,5,1,170,1182,305
+        xpic 225,40,163,1,123,1173,305
+        xpic 12,206,125,4,197,1029,305
+        xpic 137,206,251,4,0,1013,305
+        xpic 12,204,1,2,399,432,305
+        xpic 13,204,56,2,198,1151,305
+        xpic 69,204,8,2,72,1161,305
+        xpic 373,210,27,30,54,0,303
+      }
+      if(fxt1==33)
+      {
+        xpic 0,32,12,14,276,397,304
+        xpic 388,32,12,9,0,459,305
+        xpic 390,41,10,5,160,977,305
+        xpic 0,199,12,11,312,1359,304
+        xpic 388,206,12,4,108,1041,305
+        xpic 390,199,10,7,50,672,305
+        xpic 391,46,9,44,114,268,303
+        xpic 391,90,9,109,132,72,303
+        xpic 0,46,9,106,168,206,303
+        xpic 0,152,9,47,81,552,303
+        xpic 12,32,1,8,399,338,304
+        xpic 13,32,56,8,285,486,305
+        xpic 69,32,59,8,341,502,305
+        xpic 128,32,260,8,0,510,305
+        xpic 220,40,5,1,175,1182,305
+        xpic 225,40,163,1,97,1173,305
+        xpic 12,206,99,4,223,1029,305
+        xpic 111,206,277,4,0,1013,305
+        xpic 12,204,1,2,399,441,305
+        xpic 13,204,56,2,224,1151,305
+        xpic 69,204,8,2,80,1161,305
+        xpic 373,210,27,30,81,0,303
+      }
+      if(fxt1==34)
+      {
+        xpic 0,32,12,14,288,397,304
+        xpic 388,32,12,9,12,459,305
+        xpic 390,41,10,5,170,977,305
+        xpic 0,199,12,11,324,1359,304
+        xpic 388,206,12,4,120,1041,305
+        xpic 390,199,10,7,60,672,305
+        xpic 391,46,9,69,114,243,303
+        xpic 391,115,9,84,132,72,303
+        xpic 0,46,9,81,168,231,303
+        xpic 0,127,9,72,81,552,303
+        xpic 12,32,1,8,399,353,304
+        xpic 13,32,56,8,260,486,305
+        xpic 69,32,84,8,316,502,305
+        xpic 153,32,235,8,0,510,305
+        xpic 220,40,5,1,175,1182,305
+        xpic 225,40,163,1,72,1173,305
+        xpic 12,206,74,4,248,1029,305
+        xpic 86,206,302,4,0,1013,305
+        xpic 12,204,1,2,399,450,305
+        xpic 13,204,56,2,249,1151,305
+        xpic 69,204,8,2,88,1161,305
+        xpic 373,210,27,30,108,0,303
+      }
+      if(fxt1==35)
+      {
+        xpic 0,32,12,14,300,397,304
+        xpic 388,32,12,9,24,459,305
+        xpic 390,41,10,5,180,977,305
+        xpic 0,199,12,11,336,1359,304
+        xpic 388,206,12,4,132,1041,305
+        xpic 390,199,10,7,70,672,305
+        xpic 391,46,9,94,114,218,303
+        xpic 391,140,9,59,132,72,303
+        xpic 0,46,9,56,168,256,303
+        xpic 0,102,9,97,81,552,303
+        xpic 12,32,1,8,399,383,304
+        xpic 13,32,56,8,235,486,305
+        xpic 69,32,109,8,291,502,305
+        xpic 178,32,210,8,0,510,305
+        xpic 220,40,5,1,180,1182,305
+        xpic 225,40,163,1,47,1173,305
+        xpic 12,206,49,4,273,1029,305
+        xpic 61,206,327,4,0,1013,305
+        xpic 12,204,1,2,399,468,305
+        xpic 13,204,48,2,274,1151,305
+        xpic 61,204,8,2,0,1147,305
+        xpic 69,204,8,2,96,1161,305
+        xpic 373,210,27,30,135,0,303
+      }
+      if(fxt1==36)
+      {
+        xpic 0,32,12,14,312,397,304
+        xpic 388,32,12,9,36,459,305
+        xpic 390,41,10,5,190,977,305
+        xpic 0,199,12,11,348,1359,304
+        xpic 388,206,12,4,144,1041,305
+        xpic 390,199,10,7,80,672,305
+        xpic 391,46,9,120,114,192,303
+        xpic 391,166,9,33,132,72,303
+        xpic 0,46,9,30,168,282,303
+        xpic 0,76,9,123,81,552,303
+        xpic 12,32,1,8,397,438,304
+        xpic 13,32,56,8,209,486,305
+        xpic 69,32,135,8,265,502,305
+        xpic 204,32,184,8,0,510,305
+        xpic 220,40,5,1,185,1182,305
+        xpic 225,40,163,1,21,1173,305
+        xpic 12,206,23,4,299,1029,305
+        xpic 35,206,353,4,0,1013,305
+        xpic 12,204,1,2,399,468,305
+        xpic 13,204,22,2,300,1151,305
+        xpic 35,204,34,2,0,1147,305
+        xpic 69,204,8,2,104,1161,305
+        xpic 373,210,27,30,162,0,303
+      }
+      if(fxt1==37)
+      {
+        xpic 0,32,12,14,324,397,304
+        xpic 388,32,12,9,48,459,305
+        xpic 390,41,10,5,200,977,305
+        xpic 0,199,12,11,360,1359,304
+        xpic 388,206,12,4,156,1041,305
+        xpic 390,199,10,7,90,672,305
+        xpic 391,46,9,146,114,166,303
+        xpic 391,192,9,7,132,72,303
+        xpic 0,46,9,4,168,308,303
+        xpic 0,50,9,149,81,552,303
+        xpic 12,32,1,8,398,438,304
+        xpic 13,32,56,8,183,486,305
+        xpic 69,32,161,8,239,502,305
+        xpic 230,32,158,8,0,510,305
+        xpic 220,40,5,1,190,1182,305
+        xpic 225,40,5,1,395,1172,305
+        xpic 230,40,158,1,0,1173,305
+        xpic 12,206,376,4,3,1013,305
+        xpic 12,204,1,2,399,518,305
+        xpic 13,204,56,2,4,1147,305
+        xpic 69,204,8,2,112,1161,305
+        xpic 373,210,27,30,189,0,303
+      }
+      if(fxt1==38)
+      {
+        xpic 0,32,12,14,336,397,304
+        xpic 388,32,12,9,60,459,305
+        xpic 390,41,10,5,210,977,305
+        xpic 0,199,12,11,372,1359,304
+        xpic 388,206,12,4,168,1041,305
+        xpic 390,199,10,7,100,672,305
+        xpic 391,46,9,153,114,141,303
+        xpic 0,46,9,141,81,573,303
+        xpic 0,187,9,12,141,72,303
+        xpic 12,32,1,8,399,438,304
+        xpic 13,32,56,8,158,486,305
+        xpic 69,32,186,8,214,502,305
+        xpic 255,32,133,8,0,510,305
+        xpic 220,40,5,1,195,1182,305
+        xpic 225,40,30,1,370,1172,305
+        xpic 255,40,133,1,0,1173,305
+        xpic 12,206,372,4,28,1013,305
+        xpic 384,206,4,4,0,1017,305
+        xpic 12,204,1,2,399,526,305
+        xpic 13,204,56,2,29,1147,305
+        xpic 69,204,8,2,120,1161,305
+        xpic 373,210,27,30,216,0,303
+      }
+      if(fxt1==39)
+      {
+        xpic 0,32,12,14,348,397,304
+        xpic 388,32,12,9,72,459,305
+        xpic 390,41,10,5,220,977,305
+        xpic 0,199,12,11,384,1359,304
+        xpic 388,206,12,4,180,1041,305
+        xpic 390,199,10,7,110,672,305
+        xpic 391,46,9,153,114,116,303
+        xpic 0,46,9,116,81,598,303
+        xpic 0,162,9,37,141,72,303
+        xpic 12,32,1,8,398,490,304
+        xpic 13,32,56,8,133,486,305
+        xpic 69,32,211,8,189,502,305
+        xpic 280,32,108,8,0,510,305
+        xpic 220,40,5,1,200,1182,305
+        xpic 225,40,55,1,345,1172,305
+        xpic 280,40,108,1,0,1173,305
+        xpic 12,206,347,4,53,1013,305
+        xpic 359,206,29,4,0,1017,305
+        xpic 12,204,1,2,399,534,305
+        xpic 13,204,56,2,54,1147,305
+        xpic 69,204,8,2,128,1161,305
+        xpic 373,210,27,30,243,0,303
+      }
+    }
+  }
+  if(fxt1>=40)
+  {
+    if(fxt1<50)
+    {
+      if(fxt1==40)
+      {
+        xpic 0,32,12,14,360,397,304
+        xpic 388,32,12,9,84,459,305
+        xpic 390,41,10,5,230,977,305
+        xpic 0,199,12,11,0,1370,304
+        xpic 388,206,12,4,192,1041,305
+        xpic 390,199,10,7,120,672,305
+        xpic 391,46,9,153,114,90,303
+        xpic 0,46,9,90,81,624,303
+        xpic 0,136,9,63,141,72,303
+        xpic 12,32,1,8,399,490,304
+        xpic 13,32,56,8,107,486,305
+        xpic 69,32,237,8,163,502,305
+        xpic 306,32,82,8,0,510,305
+        xpic 220,40,5,1,200,1182,305
+        xpic 225,40,81,1,319,1172,305
+        xpic 306,40,82,1,0,1173,305
+        xpic 12,206,321,4,79,1013,305
+        xpic 333,206,55,4,0,1017,305
+        xpic 12,204,1,2,398,558,305
+        xpic 13,204,56,2,80,1147,305
+        xpic 69,204,8,2,128,1161,305
+        xpic 373,210,27,30,270,0,303
+      }
+      if(fxt1==41)
+      {
+        xpic 0,32,12,14,372,397,304
+        xpic 388,32,12,9,96,459,305
+        xpic 390,41,10,5,240,977,305
+        xpic 0,199,12,11,12,1370,304
+        xpic 388,206,12,4,204,1041,305
+        xpic 390,199,10,7,130,672,305
+        xpic 391,46,9,8,105,304,303
+        xpic 391,54,9,145,114,72,303
+        xpic 0,46,9,64,81,650,303
+        xpic 0,110,9,89,141,72,303
+        xpic 12,32,1,8,398,503,304
+        xpic 13,32,56,8,81,486,305
+        xpic 69,32,263,8,137,502,305
+        xpic 332,32,56,8,0,510,305
+        xpic 220,40,5,1,205,1182,305
+        xpic 225,40,107,1,293,1172,305
+        xpic 332,40,56,1,0,1173,305
+        xpic 12,206,295,4,105,1013,305
+        xpic 307,206,81,4,0,1017,305
+        xpic 12,204,1,2,398,558,305
+        xpic 13,204,56,2,106,1147,305
+        xpic 69,204,8,2,136,1161,305
+        xpic 373,210,27,30,297,0,303
+      }
+      if(fxt1==42)
+      {
+        xpic 0,32,12,14,384,397,304
+        xpic 388,32,12,9,108,459,305
+        xpic 390,41,10,5,250,977,305
+        xpic 0,199,12,11,24,1370,304
+        xpic 388,206,12,4,216,1041,305
+        xpic 390,199,10,7,140,672,305
+        xpic 391,46,9,33,105,279,303
+        xpic 391,79,9,120,114,72,303
+        xpic 0,46,9,39,81,675,303
+        xpic 0,85,9,114,141,72,303
+        xpic 12,32,1,8,399,503,304
+        xpic 13,32,56,8,56,486,305
+        xpic 69,32,288,8,112,502,305
+        xpic 357,32,31,8,0,510,305
+        xpic 220,40,5,1,205,1182,305
+        xpic 225,40,132,1,268,1172,305
+        xpic 357,40,31,1,0,1173,305
+        xpic 12,206,270,4,130,1013,305
+        xpic 282,206,106,4,0,1017,305
+        xpic 12,204,1,2,399,518,305
+        xpic 13,204,56,2,131,1147,305
+        xpic 69,204,8,2,144,1161,305
+        xpic 379,216,18,18,356,106,304
+      }
+      if(fxt1==43)
+      {
+        xpic 0,32,12,14,0,411,304
+        xpic 388,32,12,9,120,459,305
+        xpic 390,41,10,5,260,977,305
+        xpic 0,199,12,11,36,1370,304
+        xpic 388,206,12,4,228,1041,305
+        xpic 390,199,10,7,150,672,305
+        xpic 391,46,9,58,105,254,303
+        xpic 391,104,9,95,114,72,303
+        xpic 0,46,9,14,81,700,303
+        xpic 0,60,9,139,141,72,303
+        xpic 12,32,1,8,398,516,304
+        xpic 13,32,56,8,31,486,305
+        xpic 69,32,313,8,87,502,305
+        xpic 382,32,6,8,0,510,305
+        xpic 220,40,5,1,75,1182,305
+        xpic 225,40,157,1,243,1172,305
+        xpic 382,40,6,1,0,1173,305
+        xpic 12,206,245,4,155,1013,305
+        xpic 257,206,131,4,0,1017,305
+        xpic 12,204,1,2,399,518,305
+        xpic 13,204,56,2,156,1147,305
+        xpic 69,204,8,2,152,1161,305
+        xpic 379,216,18,17,381,161,304
+      }
+    }
+  }
+  neonstep.val=fxs0%22
+  neonglow.val=0
+  if(neonstep.val>=2)
+  {
+    neonglow.val=1
+  }
+  if(neonstep.val>=4)
+  {
+    neonglow.val=2
+  }
+  if(neonstep.val>=6)
+  {
+    neonglow.val=3
+  }
+  if(neonstep.val>=11)
+  {
+    neonglow.val=2
+  }
+  if(neonstep.val>=12)
+  {
+    neonglow.val=3
+  }
+  if(neonstep.val>=13)
+  {
+    neonglow.val=2
+  }
+  if(neonstep.val>=15)
+  {
+    neonglow.val=1
+  }
+  if(neonstep.val>=16)
+  {
+    neonglow.val=2
+  }
+  if(neonstep.val>=17)
+  {
+    neonglow.val=1
+  }
+  if(neonstep.val>=19)
+  {
+    neonglow.val=0
+  }
+  if(c1.txt!=neonlastc1.txt)
+  {
+    neonlastc1.txt=c1.txt
+    xstr 77,40,143,23,21,65529,65472,0,1,3,c1.txt
+  }
+  neonfont.val=neonglow.val+17
+  if(c1.font!=neonfont.val)
+  {
+    c1.font=neonfont.val
+    xstr 77,40,143,23,21,65529,65472,0,1,3,c1.txt
+  }
+  if(c2.txt!=neonlastc2.txt)
+  {
+    neonlastc2.txt=c2.txt
+    xstr 77,82,143,23,21,65529,65472,0,1,3,c2.txt
+  }
+  neonfont.val=neonglow.val+17
+  if(c2.font!=neonfont.val)
+  {
+    c2.font=neonfont.val
+    xstr 77,82,143,23,21,65529,65472,0,1,3,c2.txt
+  }
+  if(c3.txt!=neonlastc3.txt)
+  {
+    neonlastc3.txt=c3.txt
+    xstr 77,124,143,23,21,65529,65472,0,1,3,c3.txt
+  }
+  neonfont.val=neonglow.val+17
+  if(c3.font!=neonfont.val)
+  {
+    c3.font=neonfont.val
+    xstr 77,124,143,23,21,65529,65472,0,1,3,c3.txt
+  }
+  if(c4.txt!=neonlastc4.txt)
+  {
+    neonlastc4.txt=c4.txt
+    xstr 77,166,143,23,21,65529,65472,0,1,3,c4.txt
+  }
+  neonfont.val=neonglow.val+17
+  if(c4.font!=neonfont.val)
+  {
+    c4.font=neonfont.val
+    xstr 77,166,143,23,21,65529,65472,0,1,3,c4.txt
+  }
+
+on b0.up:
+  page MMDVM

@@ -1,0 +1,15 @@
+[Unit]
+Description=Runs the commands of the Neon-Ultra screen
+# A name that does not exist on a hotspot does no harm.
+After=network.target mosquitto.service displaydriver.service wpsd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/neon-ultra-taps
+Restart=always
+RestartSec=5
+# A tap that is still at work may finish when this is restarted.
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

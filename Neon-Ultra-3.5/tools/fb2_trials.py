@@ -166,9 +166,11 @@ def steel(pl, x, y, txt, px, italic=0.2, track=0.0, rim=1.4, max_w=None, box=Non
 
 def steel_logo(pl, x=72, y=21.5, tight=False):
     """F.logo() in steel.  tight: the reflection runs on the letters only and leaves the room round them to the halo of
-    the box."""
+    the box.  Else it has a little more room, as much on every screen: where the letters are narrower than the screen is
+    wide, it would run through the dark first and come to the logo later than to the title."""
+    slim = K / SX
     steel(pl, x, y, "MMDVM", LOGO_PX, italic=0.22, track=-0.5, rim=1.6, max_w=132,
-          box=None if tight else F.rect(x - 70, y - 16.5, 138, 30))
+          box=None if tight else F.rect(x - 70 * slim, y - 16.5, 138 * slim, 30))
     pl.hline(x - 66, y + 11.5, 132, "#90A4B8")
     pl.text(x, y + 16.5, "MULTI MODE DIGITAL VOICE MODEM", 6.6, P["white"], "m", track=0.2,
             max_w=134, opt=True)
@@ -187,7 +189,7 @@ CALL_BOX = 144, 3, 170, 28      # the owner's call, above "ON THE AIR"
 STEADY = {"own": "t4", "rxf": "t30", "txf": "t32"}
 STEADY_GLOW = 2                 # the strength they have, of GLOWS; as neon_sign() with `still`
 CALL_CAP, AIR_CAP = 19, 7       # height of the capitals
-TRACK = 3                       # room for the halo between two letters of the call
+TRACK = 3 if K > 0.7 else 2.5   # room for the halo between two letters of the call; 320 pixels are a bit narrow for it
 FINE = 8                        # supersampling of the tubes
 # The letters of a panel font are close together, and a glyph cannot shine beyond its cell.  So the
 # halo fades in the outer columns, or the text would end in a straight edge of light.
@@ -266,14 +268,14 @@ def call_letters(high):
     return letters, cap
 
 
-def panel_letters(font, high, track):
+def panel_letters(font, high, track, only=""):
     """The same with the letters of a panel font, as it has them: the text looks as it did without
     the neon and is as wide, but for `track` pixels more per letter.  The capitals move to the middle
-    of the cell, so that the halo has room above and below."""
+    of the cell, so that the halo has room above and below.  only: as for neon_fonts()."""
     rows = [y for _, y, _ in font.glyph(ord("E"))[1]]
     cap = max(rows) - min(rows) + 1
     down, right, letters = (high - cap) // 2 - min(rows), track // 2, []
-    for code in fb2_fonts.CHARSET:
+    for code in sorted({ord(" "), *map(ord, only)}) if only else fb2_fonts.CHARSET:
         advance, dots = font.glyph(code)
         cell = Image.new("L", (advance + track, high), 0)
         for x, y, level in dots:
@@ -284,12 +286,13 @@ def panel_letters(font, high, track):
 
 
 @lru_cache(maxsize=None)
-def neon_fonts(family, source, high, track=0):
+def neon_fonts(family, source, high, track=0, only=""):
     """Write the fonts of a text, one per strength of the glow and one for the hot middle, and tell the
     kit about them.  source: the panel font the letters come from, None for those of call_letters().
-    Returns the names of the first ones, and of the hot one.  They have the letters of fb2_fonts.CHARSET."""
+    Returns the names of the first ones, and of the hot one.  They have the letters of fb2_fonts.CHARSET, or
+    those in `only` and the blank."""
     model = F.pfont(source or "font-03")
-    letters, cap = panel_letters(model, high, track) if source else call_letters(high)
+    letters, cap = panel_letters(model, high, track, only) if source else call_letters(high)
     glyphs = []
     for code, advance, big in letters:
         shades, hot = tube(big, cap, RIMS if source else (), **THIN if source and cap < 12 else {})
@@ -318,12 +321,14 @@ class Neon:
     named after what they are made of, so that fields with the same letters share them, on all pages.
     mint: whether they come from the panel font the field has; else they are those of the owner's call.
     track: pixels between two letters of such a font, for the halo; fewer if a text would not fit then.
-    spread: as many as spread the letters over the whole box.  A field in STEADY has one font only."""
+    spread: as many as spread the letters over the whole box.  A field in STEADY has one font only.
+    only: every character that can ever stand there, for a text no host sends but the panel makes itself: then its fonts have
+    no others, which saves most of their flash.  Fields with the same letters share them here too, so name all of a kind."""
 
-    def __init__(self, pl, field, family, color, hot, mint=True, track=0, spread=False):
+    def __init__(self, pl, field, family, color, hot, mint=True, track=0, spread=False, only=""):
         self.pl, self.field, self.family, self.color, self.hot = pl, field, family, color, hot
         self.steady = field in STEADY
-        self.mint, self.track, self.spread = mint, track, spread
+        self.mint, self.track, self.spread, self.only = mint, track, spread, only
         assert F.is565(color) and F.is565(hot), field
 
     def light(self):
@@ -333,8 +338,9 @@ class Neon:
         for txt in F.must_show(self.pl, self.field) if source else ():
             spare = (c["w"] - F.pfont(source).width(txt)) // len(txt)
             self.track = max(0, spare if self.spread else min(self.track, spare))
-        family = self.family or f"neon-call-{source.removeprefix('font-')}-{c['h']}-{self.track}"
-        self.fonts, self.hot_font = neon_fonts(family, source, c["h"], self.track)
+        kind = "call" if not self.only else "digits" if self.only.isdigit() else "signs"
+        family = self.family or f"neon-{kind}-{source.removeprefix('font-')}-{c['h']}-{self.track}"
+        self.fonts, self.hot_font = neon_fonts(family, source, c["h"], self.track, self.only)
         if self.steady:
             self.fonts = [self.fonts[STEADY_GLOW]]
         c.update(font=self.fonts[0], pco=self.color)
@@ -365,9 +371,9 @@ class Neon:
                 "fonts": self.fonts, "hot": self.hot_font, "color": self.color, "hot_color": self.hot}
 
 
-def neon_text(pl, field, hot, family=None, track=0, spread=False):
+def neon_text(pl, field, hot, family=None, track=0, spread=False, only=""):
     """Put a field of the page in neon.  It keeps its place, its letters and its colour."""
-    pl.neon.append(Neon(pl, field, family, pl.comps[field]["pco"], hot, track=track, spread=spread))
+    pl.neon.append(Neon(pl, field, family, pl.comps[field]["pco"], hot, track=track, spread=spread, only=only))
 
 
 def neon_call(pl):

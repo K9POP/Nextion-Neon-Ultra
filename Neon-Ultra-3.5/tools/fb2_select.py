@@ -19,8 +19,8 @@ from collections import namedtuple
 from string import Formatter
 
 COMMAND = "sudo neon-ultra tap "         # what every command begins with
-LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-SIGNS = LETTERS + "0123456789"          # text of the variable `abc`: a wheel shows one character of it
+LETTERS, DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "0123456789"
+SIGNS = LETTERS + DIGITS                # text of the variable `abc`: a wheel shows one character of it
 
 # A column.  field: its text component; caption; x: its left edge; pitch: width of a wheel; wheels: how many.
 # values: the words of its only wheel, or the characters every wheel has, or None for the digits of one number.
@@ -117,6 +117,14 @@ def start_texts(key):
 
 def longest(column):
     return column.values if isinstance(column.values, tuple) else "0" * column.wheels
+
+
+def letters(column):
+    """Every character that can ever stand in a column: digits, or all that the wheels with words and signs have together."""
+    if column.values is None:
+        return DIGITS
+    shown = {ch for choice in SELECT.values() for other in choice.columns for word in other.values or () for ch in word}
+    return SIGNS + "".join(sorted(shown - {*SIGNS}))
 
 
 def fields(key):
@@ -226,15 +234,15 @@ def mode_events(key):
             "fxtimer.timer": take + answer_code(say) + clear}
 
 
-def badge_code(box, empty, plate, font, color, fill):
+def badge_code(box, empty, rest, font, color, fill):
     """A page without room for the answer shows it on the button itself, in the place of the lettering: painted when the
     text changes, and the button as it was when it is gone.  box: of the badge; empty: the same without lettering, a crop
-    as xpic wants it; plate: number of the picture of the page; font: number of the font; color, fill: of the text and
-    of what is behind it, as the panel has them."""
+    as xpic wants it; rest: the crops that bring back the badge of the plate; font: number of the font; color, fill: of the
+    text and of what is behind it, as the panel has them."""
     x, y, w, h = box
     shown, text = f"{IN_BADGE}.txt", f"{UNLINK_ANSWER}.txt"
     return block(f"{text}!={shown}", f"{shown}={text}",
-                 *block(f'{text}==""', f"xpic {x},{y},{w},{h},{x},{y},{plate}"),
+                 *block(f'{text}==""', *(f"xpic {crop}" for crop in rest)),
                  *block(f'{text}!=""', f"xpic {empty}", f"xstr {x},{y},{w},{h},{font},{color},{fill},1,1,3,{text}"))
 
 

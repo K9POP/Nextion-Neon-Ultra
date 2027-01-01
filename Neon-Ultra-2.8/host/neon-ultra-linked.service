@@ -1,0 +1,14 @@
+# Tells the home page of Neon-Ultra which modes are linked, see "Linked modes" in INSTALL.md.  neon-ultra-linked.timer
+# starts it.
+# Its place is /etc/systemd/system/neon-ultra-linked.service.
+
+[Unit]
+Description=Shows on the Nextion screen which modes are linked
+# A name that does not exist on a hotspot does no harm.
+After=network.target mmdvmhost.service nextiondriver.service
+
+[Service]
+# It goes to the background by itself, and leaves the number of its process in this file.
+Type=forking
+PIDFile=/run/neon-ultra-linked.pid
+ExecStart=/usr/local/sbin/neon-ultra linked --loop 30

@@ -377,10 +377,17 @@ def add_clock(pl, clock):
     """The right end of the top box: local date over local time, green, the zone left of the time.
     clock: a text in t2, for the previews."""
     c = pl.comps
-    for cell, y, h in (("loc_date", 3, 20), ("loc_time", 23, 19)):      # "/" is lower than the digits
-        c[cell] = C(367, y, 110, h, "RM", 24, "green", "bar", txt_maxl=LOCAL[cell][1], grp="clock")
-    pl.text(363, 14.5, "LOCAL", 9, P["cyan"], "r", max_w=30)
-    c[ZONE_CELL] = C(328, 29, 35, 12, "RM", 16, "green", "bar", 2, txt_maxl=ABBR_MAXL)
+    left, edge, zone, room = 367, 363, (328, 29, 35, 12), 30
+    rows = (3, 20), (23, 19)                                            # "/" is lower than the digits
+    if F.K < 1:             # the box is lower, its frame as thick: date and time share all rows between, and both move to the right
+        first, last = max(F.FX_T, F.lw(3)), F.BAR_H - F.FX_T
+        middle = (first + last + 1) // 2
+        rows = (first / F.SY, (middle - first) / F.SY), (middle / F.SY, (last - middle) / F.SY)
+        left, edge, zone, room = 371, 366, (328.5, 23, 38.5, last / F.SY - 23), 36
+    for cell, (y, h) in zip(LOCAL, rows):
+        c[cell] = C(left, y, 477 - left, h, "RM", 24, "green", "bar", txt_maxl=LOCAL[cell][1], grp="clock")
+    pl.text(edge, 14.5, "LOCAL", 9, P["cyan"], "r", max_w=room)
+    c[ZONE_CELL] = C(*zone, "RM", 16, "green", "bar", 2, txt_maxl=ABBR_MAXL)
     pl.sample = {**pl.sample, **cells(clock)}           # new ones: some pages share theirs with fb1
     pl.worst = {**pl.worst, "loc_date": "12/28/2026", ZONE_CELL: ("AKDT", "+0545")}
     pl.long = {**pl.long, "loc_time": "04:59:59 PM"}

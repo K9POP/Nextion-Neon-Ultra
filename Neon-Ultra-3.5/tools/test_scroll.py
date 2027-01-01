@@ -92,6 +92,15 @@ class Steps(unittest.TestCase):
                 runs = F.pfont(at["font"]).width(text) > component(page, name)["w"]
                 self.assertEqual(R.Marquee(at).step(text) is not None, runs, (page, name, text))
 
+    def test_steady_neon_begins_as_another_text(self):
+        """Its hot middle is painted with another text only.  So no text that is too long may be as long as the running one
+        shows at once: it would have no hot middle until it moves."""
+        steady = [at for at in FIELDS if NEON.get(at, {}).get("steady")]
+        self.assertTrue(steady)
+        for page, name in steady:
+            at = FIELDS[page, name]
+            self.assertTrue(at["room"] <= at["limit"] or at["room"] > component(page, name)["txt_maxl"], (page, name))
+
     def test_every_character_comes_to_the_left_edge(self):
         at = FIELDS["MMDVM", "t1"]
         marquee, seen = R.Marquee(at), []

@@ -1,0 +1,10 @@
+int sys0=0,sys1=0,sys2=0
+int fxs0=0,fxs1=0
+int fxs2=0,fxs3=0,fxs4=0,mqc=0,fxt0=0,fxt1=0
+int clkt=0,clkmo=0,clkdd=0,clkyy=0,clkhh=0,clkmi=0,clkss=0,clkzo=0,clkor=0
+int wda0=0,wdb0=1,wdc0=2,wra0=0,wrb0=91,wrc0=0,wya0=0,wyb0=0,wyc0=0,wpb0=10100,wnb0=65000,wma0=0,wmb0=12,wmb1=27,wmb2=33,wmc0=2
+baud=9600
+dim=100
+recmod=0
+printh 00 00 00 ff ff ff 88 ff ff ff
+page 9

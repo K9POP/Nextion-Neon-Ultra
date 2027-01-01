@@ -6,6 +6,7 @@ bars.  What is different here:
   - fxtimer moves the lanes of a page (fb2_fx.py), each behind its gate, and lights the tiles of the
     modes that are linked, which stand still;
   - the atlas they are cut from is several pictures, sheets, because it is so high;
+  - at 800x480 the plates are cut into pieces that pages share, or they would not fit (fb2_shared.py);
   - a page without lanes would have no fxtimer; now all have some;
   - fxtimer lights the neon texts of a page (fb2_trials.py) and shows the clock (fb2_clock.py); on
     MMDVM it also works out the UTC row, and sets the colour of the temperature (fb2_temp.py);
@@ -45,6 +46,7 @@ import fb2_temp
 import fb2_trials
 import fb_plate as F
 import panel_font
+from fb2_sizes import LARGE, SMALL
 from fb_plate import REPO, TOOLS
 
 _spec = importlib.util.spec_from_file_location(
@@ -57,6 +59,7 @@ FIRST_LIT = 3
 SHOWN = "still{}"               # variables of the page, so 0 whenever it opens: the border painted last, 1 is the bright one
 STEP, OWN_STEP = "fxs0", "fxt{}"       # int variables: tick of the lap; that of a shorter lap
 BLANK = int(kit.BLANK_FLAG.rpartition("-")[2])  # number of the picture that is no flag
+PIECE = "bg{}"                  # components: the pieces of a plate after the first one, see share_plates()
 CALLERS = "Callers"
 REBOOT = ('on b1.down:\n  printh 2A\n  printh F1\n  print "sudo reboot"\n'
           '  printh FF\n  printh FF\n  printh FF\n')
@@ -184,6 +187,76 @@ def neon_code(page, neons, running):
     end_event(page, "fxtimer.timer", fb2_trials.neon_code(
         neons, {name: n for n, name in enumerate(fonts)}, running))
     edit_components(page, lambda comps: comps + fb2_trials.variables(neons, comps))
+
+
+def slim_home():
+    """For a screen with little memory: every page pays for what is global.  So the fields of the home page that fxtimer fills
+    itself, from others, are not kept there while another page is open.  The call and the frequencies are back when the page is
+    drawn, the clock and the temperature with the first tick."""
+    filled = {*fb2_trials.STEADY, fb2_temp.SHOWN, fb2_clock.ZONE_CELL, *fb2_clock.LOCAL, *fb2_clock.CELLS}
+    edit_components("MMDVM", lambda comps: [
+        {k: v for k, v in c.items() if k != "vscope" or c["name"] not in filled} for c in comps])
+    kit.add_event("MMDVM", "MMDVM.load", [f"{field}.txt={source}.txt" for field, source in fb2_trials.STEADY.items()])
+
+
+def share_plates():
+    """For a screen whose plates do not all fit into the flash: every page gets its plate in pieces, which it shares with other
+    pages, see fb2_shared.py.  The first piece takes the place of the plate, the others follow it, below all else on the page,
+    and the numbers of the plates in the list of pictures go to the first pieces."""
+    import fb2_shared                           # not above: it needs numpy, and the other screens do without
+    app_path = os.path.join(kit.OUTDIR, "app.toml")
+    app = kit.read(app_path)
+    lists = tomllib.loads(app)
+    pictures, docs, plates, numbers_free, stored = lists["pictures"], {}, {}, [], {}
+    for page in lists["pages"]:
+        docs[page] = tomllib.loads(kit.read(os.path.join(kit.OUTDIR, "pages", page + ".page.toml")))
+        first = docs[page]["component"][0]
+        assert [first[k] for k in "xywh"] == [0, 0, F.DW, F.DH], f"{page}: {first['name']} is not its plate"
+        with Image.open(os.path.join(kit.OUTDIR, "pictures", first["pic"] + ".png")) as im:
+            plates[page] = im.convert("RGB")
+        numbers_free.append(first["pic"])
+    alike = [page for page, timers in kit.FLAG_TIMERS.items() if timers is kit.ONE_CALLER], list(fb2_select.PAGE.values())
+    colours, boxes = fb2_shared.cut(plates, alike)
+    for page, doc in docs.items():
+        plate, own, pieces = plates[page], "#%06X" % colours[page], []
+        again = Image.new("RGB", plate.size, own)
+        for n, box in enumerate(boxes[page]):
+            part = plate.crop(box)
+            look = part.size, part.tobytes()
+            if look not in stored:
+                if numbers_free:
+                    stored[look] = numbers_free.pop(0)
+                else:
+                    stored[look] = f"picture-{len(pictures):04d}"
+                    pictures.append(stored[look])
+                part.save(os.path.join(kit.OUTDIR, "pictures", stored[look] + ".png"))
+            pieces.append({"name": PIECE.format(n) if n else doc["component"][0]["name"], "type": "picture",
+                           **dict(zip("xywh", (*box[:2], *part.size))), "pic": stored[look]})
+            again.paste(part, box[:2])
+        assert again.tobytes() == plate.tobytes(), f"{page}: the pieces do not make the plate"
+        kit.write(os.path.join(kit.OUTDIR, "pages", page + ".page.toml"),
+                  kit.dump_page({**doc["page"], "bco": own}, pieces + doc["component"][1:]))
+    assert not numbers_free, "fewer pieces than plates"
+    kit.write(app_path, kit.set_list(app, "pictures", pictures))
+    size = sum(wide * high * 2 for (wide, high), _ in stored)
+    print(f"plates: {len(stored)} pieces, {max(map(len, boxes.values()))} on a page at most, {size} bytes instead of "
+          f"{len(plates) * F.DW * F.DH * 2}")
+
+
+def from_plate(page, box):
+    """The crops that bring back a part of the plate of a page, as xpic wants them: from the plate, or from the pieces of it."""
+    with open(os.path.join(kit.OUTDIR, "pages", page + ".page.toml"), "rb") as fh:
+        comps = tomllib.load(fh)["component"]
+    (x, y, w, h), out, area = box, [], 0
+    for c in comps:
+        if c is comps[0] or re.fullmatch(PIECE.format(r"\d+"), c["name"]):
+            left, top = max(x, c["x"]), max(y, c["y"])
+            wide, high = min(x + w, c["x"] + c["w"]) - left, min(y + h, c["y"] + c["h"]) - top
+            if wide > 0 and high > 0:
+                out.append(",".join(map(str, (left, top, wide, high, left - c["x"], top - c["y"], int(c["pic"].rpartition("-")[2])))))
+                area += wide * high
+    assert area == w * h, f"{page}: not all of {box} is on its plate"
+    return out
 
 
 def drop_timer(page):
@@ -329,9 +402,7 @@ def in_badge(page, answer, crop):
     """The code that shows the answer to UNLINK on the badge of a page.  answer: from the layout; crop: turns one of its
     crops into the arguments of xpic."""
     fonts = tomllib.loads(kit.read(os.path.join(kit.OUTDIR, "app.toml")))["fonts"]
-    with open(os.path.join(kit.OUTDIR, "pages", page + ".page.toml"), "rb") as fh:
-        plate = next(c["pic"] for c in tomllib.load(fh)["component"] if c["name"] == "bg")
-    return fb2_select.badge_code(answer["box"], crop(answer["empty"]), int(plate.rpartition("-")[2]),
+    return fb2_select.badge_code(answer["box"], crop(answer["empty"]), from_plate(page, answer["box"]),
                                  fonts.index(answer["font"]), *(fb2_temp.panel_colour(answer[k]) for k in ("color", "fill")))
 
 
@@ -393,7 +464,11 @@ def apply(layout_name):
             print(re.sub(r"lights in (\d+) steps", r"lanes: \1", said.getvalue()), end="")
     app_path = os.path.join(kit.OUTDIR, "app.toml")
     kit.write(app_path, kit.set_key(kit.read(app_path), "encoding", fb2_fonts.ENCODING))
+    if SMALL:
+        slim_home()
     first = cut_sheets(anim["atlas"], sheet)    # before any other picture, their numbers are in the code already
+    if LARGE:
+        share_plates()
     for page in added:
         own_pictures(page, pages[page]["own"])
     print("new pages:", ", ".join(added))
@@ -437,7 +512,8 @@ def apply(layout_name):
     for page in fb2_clock.CORNERS:
         host = page in fb2_clock.HOST_WRITES
         kit.add_event(page, "fxtimer.timer", fb2_clock.corner_code(host))
-        edit_components(page, lambda comps: comps + fb2_clock.corner_variables(host) + (fb2_driver.variables() if host else []))
+        edit_components(page, lambda comps: comps + fb2_clock.corner_variables(host)
+                        + (fb2_driver.variables(brief=SMALL) if host else []))
     for page in laps:                           # last, so that no component gets another number
         edit_components(page, lambda comps: comps + [fb2_driver.touch_area()])
     for page in laps:

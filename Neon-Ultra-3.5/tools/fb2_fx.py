@@ -695,11 +695,13 @@ def check_content(pl, base):
     parked, sent, words = getattr(pl, "parked", ()), F.HOST[pl.name], pl.words
     probs = [f"{pl.name}.{n}: parked, but not hidden on the page" for n in parked
              if not pl.comps.get(n, {}).get("hidden")]
+    only = {neon.field: {*map(ord, neon.only)} for neon in pl.neon if neon.only}        # what the panel itself writes there
     for name, c in pl.comps.items():
         texts = [*F.must_show(pl, name), *F.many(pl.long.get(name, ()))] if c["type"] == "text" and not c.get("hidden") else ()
         probs += [f"{pl.name}.{name}: '{text}' has more bytes than txt_maxl" for text in texts
                   if len(text.encode()) > c.get("txt_maxl", 10)]
-        if texts and not fb2_fonts.complete(F.pfont(c["font"])):
+        font = F.pfont(c["font"]) if texts else None
+        if texts and not (only[name] | {*map(ord, "".join(texts))} <= {*font.entries} if name in only else fb2_fonts.complete(font)):
             probs.append(f"{pl.name}.{name}: {c['font']} does not have all letters")
     F.HOST[pl.name] = {n: shows for n, shows in sent.items() if n not in parked}
     pl.words = [word for word in words if (pl.name, word) != ("Info", CONTACT)]
@@ -1023,6 +1025,7 @@ def run(builders, layout_name, scenes):
         "blank_flag": "out/pic-flag-blank.png",
         "fonts": fb2_fonts.files_for(
             {c["font"] for pl, _ in built.values() for c in pl.comps.values() if "font" in c}
+            | {pl.answer["font"] for pl, _ in built.values() if hasattr(pl, "answer")}
             | {name for fields in neons.values() for neon in fields for name in (*neon["fonts"], neon["hot"])}),
         "anim": {"atlas": "out/pic-anim.png", "sheet": SHEET, "ms": F.FX_MS, "lap": LAP, "idle": IDLE, "meter": F.METER,
                  "laps": {page: [{"name": lane.name, "gate": lane.gate, "steps": lane.steps,

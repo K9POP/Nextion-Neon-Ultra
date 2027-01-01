@@ -1,0 +1,17 @@
+# The proxy of neon-ultra.  Only for a hotspot whose display driver does not run our command, see INSTALL.md, step 4b.
+# Its place is /etc/systemd/system/neon-ultra.service.
+
+[Unit]
+Description=Takes the reflector commands of the Neon-Ultra screen off its line
+# These use the port it makes.  A name that does not exist on a hotspot does no harm.
+Before=mmdvmhost.service nextiondriver.service
+
+[Service]
+Type=notify
+ExecStart=/usr/local/sbin/neon-ultra proxy
+# It ends when the screen is unplugged, and looks for it again.
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

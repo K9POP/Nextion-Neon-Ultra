@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""neon-ultra-taps: runs the taps of the Neon-Ultra screen on a WPSD with MMDVM-Display.
+
+That driver runs no commands of the screen.  It publishes them on <Name>/nextion-out, and wpsd runs only those it knows.
+This listens there and runs the ones for neon-ultra; all others are left to wpsd.  It needs Python 3.7, nothing else.
+"""
+import configparser
+import os
+import re
+import socket
+import subprocess
+import time
+
+DISPLAY = "/opt/wpsd/etc/config/MMDVM-Display.ini"      # only read
+HELPER = "/usr/local/sbin/neon-ultra"
+# The driver takes the 2A off what the screen sends, the F1 stays.  neon-ultra checks what follows the verb.
+TAP = re.compile(rb"\xf1?sudo neon-ultra tap ((?:link|unlink|status|caller) [ -~]{1,80})")
+KEEPALIVE, PING, RETRY = 60, 30, 5                      # seconds
+
+
+def log(text):
+    print(text, flush=True)
+
+
+def settings():
+    """Host, port, topic, and the login or None."""
+    ini = configparser.RawConfigParser(strict=False, allow_no_value=True, delimiters=("=",))
+    try:
+        with open(DISPLAY, encoding="utf-8", errors="replace") as fh:
+            ini.read_file(fh)
+    except (OSError, configparser.Error) as error:
+        log(f"{DISPLAY}: {error}; using the defaults")
+
+    def value(key, default=""):
+        return (ini.get("MQTT", key, fallback="") or "").strip().strip('"') or default
+    login = (value("Username"), value("Password")) if value("Auth") == "1" else None
+    return value("Host", "127.0.0.1"), int(value("Port", "1883")), value("Name", "display-driver") + "/nextion-out", login
+
+
+def text(string):
+    data = string.encode()
+    return len(data).to_bytes(2, "big") + data
+
+
+def packet(kind, body=b""):
+    size, length = len(body), b""
+    while size or not length:
+        size, digit = divmod(size, 128)
+        length += bytes([digit | (0x80 if size else 0)])
+    return bytes([kind]) + length + body
+
+
+def split(data):
+    """The first packet in data: its kind, its body, and what follows it.  None if it is not all there yet."""
+    size = 0
+    for at, digit in enumerate(data[1:5]):
+        size |= (digit & 0x7F) << 7 * at
+        if digit < 0x80:
+            start = at + 2
+            return (data[0], data[start:start + size], data[start + size:]) if len(data) >= start + size else None
+    if len(data) >= 5:
+        raise OSError("the broker does not speak MQTT")
+    return None
+
+
+def packets(sock):
+    """What the broker sends, for good.  Pings it, and gives up if it does not answer that."""
+    data, pinged, waiting = b"", time.monotonic(), False
+    sock.settimeout(5)
+    while True:
+        found = split(data)
+        if found:
+            kind, body, data = found
+            if kind == 0xD0:
+                waiting = False
+            else:
+                yield kind, body
+            continue
+        if time.monotonic() - pinged >= PING:
+            if waiting:
+                raise OSError("the broker does not answer")
+            sock.sendall(packet(0xC0))
+            pinged, waiting = time.monotonic(), True
+        try:
+            more = sock.recv(4096)
+        except socket.timeout:
+            continue
+        if not more:
+            raise OSError("the broker has hung up")
+        data += more
+
+
+def button(payload):
+    """Run it if it is for neon-ultra, which goes to the background at once and logs the tap itself."""
+    m = TAP.fullmatch(payload.rstrip(b"\xff\0\r\n "))
+    if not m:
+        return
+    words = m[1].decode("ascii").split()
+    try:
+        code = subprocess.run([HELPER, "tap", *words], stdin=subprocess.DEVNULL, timeout=20, check=False).returncode
+        if code:
+            log(f"tap {' '.join(words)}: neon-ultra ended with {code}")
+    except (OSError, subprocess.TimeoutExpired) as error:
+        log(f"tap {' '.join(words)}: {error}")
+
+
+def listen():
+    host, port, topic, login = settings()
+    flags, extra = 0x02, b""                            # 2: a clean session, nothing kept for us while we are away
+    if login:
+        flags, extra = 0xC2, text(login[0]) + text(login[1])
+    with socket.create_connection((host, port), timeout=5) as sock:
+        sock.sendall(packet(0x10, text("MQTT") + bytes([4, flags]) + KEEPALIVE.to_bytes(2, "big")
+                            + text(f"neon-ultra-taps-{os.getpid()}") + extra))
+        for kind, body in packets(sock):
+            if kind == 0x20:                            # CONNACK
+                if body[1]:
+                    raise OSError(f"the broker refuses us, code {body[1]}")
+                sock.sendall(packet(0x82, b"\0\1" + text(topic) + b"\0"))
+            elif kind == 0x90:                          # SUBACK
+                if body[2] == 0x80:
+                    raise OSError(f"the broker refuses {topic}")
+                log(f"listening to mqtt://{host}:{port}/{topic}")
+            elif kind & 0xF0 == 0x30 and not kind & 1:  # PUBLISH; a retained one is an old tap
+                button(body[2 + int.from_bytes(body[:2], "big"):])
+
+
+def main():
+    before = None
+    while True:
+        begin = time.monotonic()
+        try:
+            listen()
+        except (OSError, ValueError, IndexError) as error:
+            news = f"no broker: {error}; trying again every {RETRY} seconds"
+            if news != before or time.monotonic() - begin > PING:       # not the same line all day
+                log(news)
+            before = news
+        time.sleep(RETRY)
+
+
+if __name__ == "__main__":
+    main()

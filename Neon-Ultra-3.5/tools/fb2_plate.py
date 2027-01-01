@@ -17,6 +17,7 @@ All coordinates are design units, the pixels of the 3.5" build.
 import os
 import sys
 from functools import partial
+from types import SimpleNamespace
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "fb1", "tools"))
 
@@ -32,6 +33,7 @@ import fb2_trials                                               # noqa: E402
 import fb_plate as F                                            # noqa: E402
 import fb_plate_all as A                                        # noqa: E402
 from fb2_fx import Lane, Still, c565                            # noqa: E402
+from fb2_sizes import LARGE, SMALL, above, legible, under       # noqa: E402
 from fb_plate import C, HIDDEN, P, PIC, Pen, Plate, mix, rgb    # noqa: E402
 from PIL import Image, ImageDraw                                # noqa: E402
 
@@ -63,7 +65,6 @@ BORDER = 3                      # width of every tube
 SHINE = 5                       # how far the halo goes round a tile: they are small and close together
 BADGE_PX = 14.5                 # size of the name of the mode in the footer
 SMALL_BADGE, UNLINK_BADGE = A.BADGE, (5, 287, 118, 31)      # POCSAG; pages with a caller
-ANSWER_FONT = "font-00"         # of an answer that stands on the badge itself: Jost, 16 px, as the fields for it have
 RX_W, RX_H = 188, 80            # the RX and TX boxes, as wide as the longest frequency needs
 # Rows of the home page: top of RX and TX, top of the panels below them, and height of their title strips; that of
 # DIGITAL MODES is higher, because its frame is wider.
@@ -73,6 +74,7 @@ RX_Y, LOW, HEAD, MODES_HEAD = 47, 130, 17, 20
 # So does the clock t2, which the panel shows in parts, see fb2_clock.py; the temperature, see fb2_temp.py; and the owner's
 # call and the frequencies, t4, t30 and t32, which it shows in fields that are drawn only when they change, see fb2_trials.py.
 PARKED = ("t0", "t2", "t21", "t22", "t23", "t31", *fb2_trials.STEADY.values())
+UNREAD = ("t0", "t21", "t22", "t23", "t31")     # the panel does not read these either: no room for them where memory is short
 
 
 # ------------------------------------------------------------------- icons ----
@@ -272,7 +274,11 @@ def unlink_button(pl, field=None):
     else:
         pl.comps[say] = HIDDEN(157, 314, "panel", 6, txt_maxl=fb2_select.HOME_MAXL)
         pl.parked = (say,)
-        pl.answer = {"field": say, "badge": pl.name + " badge", "font": ANSWER_FONT, "color": P["amber"],
+        x, y, w, h = UNLINK_BADGE       # the font is that of a field in there, 3 px from the tube on the left and on the right
+        spot = SimpleNamespace(name=pl.name, sample={}, worst={say: fb2_select.UNLINK_WORST}, probs=pl.probs, comps={
+            say: C(x + BORDER + 3, y + BORDER, w - 2 * BORDER - 6, h - 2 * BORDER, "Jost", 16, "amber", "panel", 1)})
+        F.fit(spot)
+        pl.answer = {"field": say, "badge": pl.name + " badge", "font": spot.comps[say]["font"], "color": P["amber"],
                      "fill": mix(ACC[pl.name], INK, 0.84)}
     pl.sample = {**pl.sample, say: ""}
     pl.worst = {**pl.worst, say: fb2_select.UNLINK_WORST}
@@ -360,18 +366,19 @@ def page_mmdvm():
         for col in range(n):
             key, box = next(keys), (249 + col * (w + 6), LOW + MODES_HEAD + 4 + i * 54, w, 49)
             # A brighter border says that the mode is linked.  POCSAG has nothing to link, so it stays as it is.
-            tile(pl, *box, key, 20 if n == 2 else 13, sub=True, neon=True, sub_px=9, tall=True,
+            tile(pl, *box, key, 20 if n == 2 else 13, sub=True, neon=True, sub_px=9 if SMALL else legible(9), tall=True,
                  gate=fb2_select.LINK_FIELD.get(key))
             if key in fb2_select.PAGE:              # it opens the selector of the mode
                 pl.touch["go" + key] = F.rect(*box)
-    pl.text(468, LOW + MODES_HEAD / 2 + 0.5, "TAP TO LINK", 9, P["label"], "r", track=0.8, max_w=80, opt=True)
+    pl.text(468, LOW + MODES_HEAD / 2 + 0.5, "TAP TO LINK", 9, P["label"], "r", track=0.8, max_w=102 if SMALL else 80)
 
     # The last caller: texts of a feeder of our own, like those of Callers.
     F.panel(pl, 2, LOW, 236, 66, "LAST CALLER", HEAD)
-    c["lc1"] = C(9, LOW + 18, 222, 26, "RM", 32, "rx", "panel", 1, txt_maxl=14)
+    first, middle, last = under(LOW + HEAD), LOW + (43 if LARGE else 44), above(LOW + 66)
+    c["lc1"] = C(9, first, 222, middle - first, "RM", 32, "rx", "panel", 1, txt_maxl=14)
     fb2_trials.neon_text(pl, "lc1", HOT["rx"], "neon-last", track=2)
-    c["lc2"] = C(11, LOW + 44, 93, 21, "Jost", 24, "white", "panel", txt_maxl=22, grp="last", tails=True)
-    c["lc3"] = C(106, LOW + 44, 126, 21, "Jost", 24, "label", "panel", 2, txt_maxl=16, grp="last",
+    c["lc2"] = C(11, middle, 93, last - middle, "Jost", 24, "white", "panel", txt_maxl=22, grp="last", tails=True)
+    c["lc3"] = C(106, middle, 126, last - middle, "Jost", 24, "label", "panel", 2, txt_maxl=16, grp="last",
                  tails=True)
     pl.sample.update(lc1="SP0DEMO", lc2="Andrzej", lc3="POLAND")
     pl.worst.update(lc1="VA3ABCDEFG", lc2=("Christopher", "Świętosław"), lc3="UNITED STATES")
@@ -381,7 +388,8 @@ def page_mmdvm():
     # font with a degree sign, see fb_plate.FONT_FILES; it turns red above a limit, see fb2_temp.py.
     top = LOW + 69
     F.panel(pl, 2, top, 236, 318 - top, "SYSTEM STATUS", HEAD)
-    rows = [("IP", "t3", 18, 18, 187, 24, "white"), ("TEMP", fb2_temp.FIELD, 36, 20, 92, 28, fb2_temp.GOOD),
+    first = under(top + HEAD) - top
+    rows = [("IP", "t3", first, 36 - first, 187, 24, "white"), ("TEMP", fb2_temp.FIELD, 36, 20, 92, 28, fb2_temp.GOOD),
             ("DMR ID", "t5", 56, 18, 92, 24, "white"), ("STATUS", "t1", 74, 21, 187, 24, "white")]
     for word, name, y, h, w, size, ink in rows:
         if name in F.HOST["MMDVM"]:
@@ -396,23 +404,28 @@ def page_mmdvm():
     fb2_trials.neon_sign(pl, "Info", "Info", None, 13.5 * F.CAP, A.PILLS["Info"], tube.hot, track=0.4, weight="button",
                          ring=tube)
     c["b2"] = PIC(158, top + 36, 60, 38, "button", replaces="picture-0004")
-    pl.hline(11, top + 95, 221, P["rule"])
+    rule = top + 95
+    pl.hline(11, rule, 221, P["rule"])
     pl.text(11, top + 108.5, "UTC", 9, P["yellow"], max_w=33)
-    fb2_clock.add_utc(pl, 47, top + 96, 187)
+    fb2_clock.add_utc(pl, 47, under(rule), 187)
 
     # In the title strips: the answer to Unlink Reflector, fields the page does not show, and captions of
     # src35 it does not need.
-    c[fb2_select.HOME_ANSWER] = C(125, top + 1, 103, 15, "Jost", 16, "amber", "panel_hd", 2,
+    c[fb2_select.HOME_ANSWER] = C(125, under(top), 103, top + 16 - under(top), "Jost", 16, "amber", "panel_hd", 2,
                                   txt_maxl=fb2_select.HOME_MAXL)
     pl.worst[fb2_select.HOME_ANSWER] = fb2_select.HOME_WORST
     pl.parked = (*PARKED, fb2_temp.FIELD, *fb2_select.LINK_FIELD.values())
+    hidden = [*PARKED, *(f"t{200 + i}" for i in range(6))]
+    step = 6 if SMALL else 8                    # there all stand in one strip, so that TAP TO LINK has room in the other one
     for i, (key, name) in enumerate(fb2_select.LINK_FIELD.items()):        # between the title and TAP TO LINK
-        c[name] = C(359 + 7 * i, LOW + 9, 5, 9, "Jost", 16, "panel_hd", "panel_hd", hidden=True, txt="",
+        x, y, w = (102 + step * (len(hidden) + i), LOW + 4, 4) if SMALL else (359 + 7 * i, LOW + 9, 5)
+        c[name] = C(x, y, w, 9, "Jost", 16, "panel_hd", "panel_hd", hidden=True, txt="",
                     txt_maxl=len(fb2_select.LINKED))
         pl.sample[name] = "" if fb2_select.SAMPLE_NOW[key] == fb2_select.NOT_LINKED else fb2_select.LINKED
-    for i, name in enumerate((*PARKED, *(f"t{200 + i}" for i in range(6)))):
-        c[name] = {**HIDDEN(102 + 8 * i, LOW + 4, "panel_hd", 9, **({"txt_maxl": A.HOME_MAXL[name]} if name in PARKED else {})),
-                   "w": 7}
+    for i, name in enumerate(hidden):
+        room = {"txt_maxl": 1 if SMALL and name in UNREAD else A.HOME_MAXL[name]} if name in PARKED else {}
+        c[name] = {**HIDDEN(102 + step * i, LOW + 4, "panel_hd", 9, **room),
+                   "w": F.X(102 + step * (i + 1)) - F.X(102 + step * i) - 1}
     c["p0"] = PIC(0, 0, 480, 320, replaces="picture-0000")
     return pl
 
@@ -610,8 +623,8 @@ def page_info(again=False):
     mode_bar(pl, "ABOUT THIS HOTSPOT", P["cyan"])
     about(pl)
     neon_frame(pl, "credits", 242, 190, 236, 89, fb2_trials.PINK)
-    pl.comps[fb2_host.CREDIT] = C(252, 229, 218, 18, "Jost", 20, "white", "panel", txt_maxl=fb2_host.CREDIT_MAXL,
-                                  tails=True)
+    pl.comps[fb2_host.CREDIT] = C(252, 229, 218, 17.5 if LARGE else 18, "Jost", 20, "white", "panel",
+                                  txt_maxl=fb2_host.CREDIT_MAXL, tails=True)
     pl.comps[fb2_host.CREDIT]["pco"] = fb2_trials.PINK
     fb2_trials.neon_text(pl, fb2_host.CREDIT, fb2_trials.PINK_HOT)
     for y, line in zip((253, 266.5), CREDITS):
@@ -672,7 +685,7 @@ def page_callers():
     if fb2_map.made_for(F.DW, F.DH):
         pl.touch = {fb2_map.TOUCH.format(i + 1): F.rect(4, 51 + i * 56, 472, 56) for i in range(len(CALLERS))}
         for y, line in ((294, "Tap a caller to see"), (308, "where they are.")):
-            pl.text(134, y, line, 11, P["label"], bold=False, max_w=186, opt=True)
+            pl.text(134, y, line, 11, P["label"], bold=False, max_w=186)
     F.tagline(pl, 282, fb2_globe.globe)
     return pl
 
@@ -710,12 +723,13 @@ def page_select(key):
     for column in choice.columns:
         x, w = column.x, column.pitch * column.wheels
         pl.text(x + w / 2, CAPTION_Y, column.caption, 9, P["label"], "m", track=1, max_w=w)
-        pl.box(x - 3, VALUE_Y - 2, w + 6, VALUE_H + 4, P["well"], mix(col, INK, 0.5), 1, 5)
+        pl.box(x - 3, VALUE_Y - 2, w + 6, VALUE_H + 4, P["well"], mix(col, INK, 0.5), 1, 3 if F.K < 1 else 5)
         c[column.field] = C(x, VALUE_Y, w, VALUE_H, "RM", 40, "white", "well", int(column.wheels == 1),
                             txt_maxl=len(max(F.many(fb2_select.longest(column)), key=len)))
         c[column.field]["pco"] = col
         pl.worst[column.field] = fb2_select.longest(column)
-        fb2_trials.neon_text(pl, column.field, hot, track=2, spread=column.wheels > 1)
+        fb2_trials.neon_text(pl, column.field, hot, track=2, spread=column.wheels > 1,
+                             only=fb2_select.letters(column) if LARGE else "")
     pl.touch = {}
     for name, column, wheel, up in fb2_select.turns(key):
         x, w = column.x + wheel * column.pitch, column.pitch
@@ -730,7 +744,7 @@ def page_select(key):
     pl.vline(114, 288, 26, P["rule"])
     host_clock(pl, 120, 309)
     for y, line in ((294, "Tap an arrow, or hold it."), (308, "Then touch LINK.")):
-        pl.text(134, y, line, 11, P["label"], bold=False, max_w=186, opt=True)
+        pl.text(134, y, line, 11, P["label"], bold=False, max_w=186)
     F.tagline(pl, 282, fb2_globe.globe)
     return pl
 
