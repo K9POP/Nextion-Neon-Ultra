@@ -45,25 +45,25 @@ xcen = 0
 name = "b1"
 type = "button"
 sta = 2
-pic = "picture-0326"
+pic = "picture-0328"
 txt = ""
 x = 119
 y = 284
 w = 98
 h = 34
-pic2 = "picture-0326"
+pic2 = "picture-0328"
 
 [[component]]
 name = "b2"
 type = "button"
 sta = 2
-pic = "picture-0327"
+pic = "picture-0329"
 txt = ""
 x = 223
 y = 284
 w = 98
 h = 34
-pic2 = "picture-0327"
+pic2 = "picture-0329"
 
 [[component]]
 name = "loc_date"

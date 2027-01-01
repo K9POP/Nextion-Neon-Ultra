@@ -55,7 +55,9 @@ HALO_MAX = 0.8
 REACH = 7
 PAD = lw(14)                            # room round a picture for the blurs
 MIN_RUN = lw(20)                        # pixels of a side that are worth a piece of their own
-SHEET = 1600                            # rows of the atlas that become one picture of the panel, see Atlas
+SHEET = min(1600, 1024, 622592 // DW)  # rows of the atlas that become one picture of the panel, see Atlas.
+                                        # The Nextion Editor refuses a picture whose area is over 622592 px
+                                        # (its resolution limit): 800 wide gives 778 rows; capped at 1024.
 SEAM = 8                                # levels two pieces of a halo may differ by where they meet: one of the panel's
 GIFS = os.path.expanduser("~/downloads/theme-previews/" + size_cfg.RENDER)
 

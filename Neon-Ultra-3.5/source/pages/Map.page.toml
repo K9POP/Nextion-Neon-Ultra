@@ -14,7 +14,7 @@ x = 0
 y = 0
 w = 480
 h = 320
-pic = "picture-0330"
+pic = "picture-0332"
 
 [[component]]
 name = "fxtimer"

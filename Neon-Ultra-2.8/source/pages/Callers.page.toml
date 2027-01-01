@@ -20,13 +20,13 @@ pic = "picture-0296"
 name = "b0"
 type = "button"
 sta = 2
-pic = "picture-0306"
+pic = "picture-0307"
 txt = ""
 x = 3
 y = 213
 w = 70
 h = 26
-pic2 = "picture-0306"
+pic2 = "picture-0307"
 
 [[component]]
 name = "f1"

@@ -49,8 +49,11 @@ sizes have their own `previews/`).
    layout **ON7LDS L3**, brightness; enable the modes you use. Step 2 of SETUP.md has the
    WPSD and Pi-Star settings (Pi-Star: the modem hardware must be selected too, and the
    D-Star module letter has to match your radio).
-3. **Install the helper on the hotspot** — on a computer on the same network, in `host/` of
-   your size folder:
+3. **Install the helper on the hotspot** — get the files first: on this page press **Code →
+   Download ZIP** (or `git clone` the repository), unzip it, and go into the `host/` folder
+   of your size (`Neon-Ultra-5.0/host/` for the 5.0"). The ZIP has all seven sizes and
+   their sources, so it is large; only this one `host/` folder is needed. On a computer on
+   the same network:
 
    ```
    # Linux, macOS, WSL

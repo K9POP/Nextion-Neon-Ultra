@@ -23,7 +23,7 @@ x = 240
 y = 0
 w = 304
 h = 48
-pic = "picture-0415"
+pic = "picture-0421"
 
 [[component]]
 name = "bg2"
@@ -41,7 +41,7 @@ x = 240
 y = 48
 w = 304
 h = 12
-pic = "picture-0416"
+pic = "picture-0422"
 
 [[component]]
 name = "bg4"
@@ -59,7 +59,7 @@ x = 0
 y = 78
 w = 16
 h = 270
-pic = "picture-0417"
+pic = "picture-0423"
 
 [[component]]
 name = "bg6"
@@ -68,7 +68,7 @@ x = 16
 y = 78
 w = 160
 h = 36
-pic = "picture-0418"
+pic = "picture-0424"
 
 [[component]]
 name = "bg7"
@@ -77,7 +77,7 @@ x = 208
 y = 78
 w = 64
 h = 42
-pic = "picture-0405"
+pic = "picture-0411"
 
 [[component]]
 name = "bg8"
@@ -86,7 +86,7 @@ x = 784
 y = 78
 w = 16
 h = 270
-pic = "picture-0419"
+pic = "picture-0425"
 
 [[component]]
 name = "bg9"
@@ -95,7 +95,7 @@ x = 16
 y = 120
 w = 768
 h = 12
-pic = "picture-0407"
+pic = "picture-0413"
 
 [[component]]
 name = "bg10"
@@ -104,7 +104,7 @@ x = 16
 y = 132
 w = 768
 h = 6
-pic = "picture-0420"
+pic = "picture-0426"
 
 [[component]]
 name = "bg11"
@@ -113,7 +113,7 @@ x = 352
 y = 144
 w = 96
 h = 18
-pic = "picture-0421"
+pic = "picture-0427"
 
 [[component]]
 name = "bg12"
@@ -122,7 +122,7 @@ x = 32
 y = 150
 w = 128
 h = 180
-pic = "picture-0422"
+pic = "picture-0428"
 
 [[component]]
 name = "bg13"
@@ -131,7 +131,7 @@ x = 448
 y = 150
 w = 48
 h = 12
-pic = "picture-0423"
+pic = "picture-0429"
 
 [[component]]
 name = "bg14"
@@ -140,7 +140,7 @@ x = 640
 y = 150
 w = 128
 h = 180
-pic = "picture-0424"
+pic = "picture-0430"
 
 [[component]]
 name = "bg15"
@@ -149,7 +149,7 @@ x = 160
 y = 162
 w = 480
 h = 168
-pic = "picture-0425"
+pic = "picture-0431"
 
 [[component]]
 name = "bg16"
@@ -158,7 +158,7 @@ x = 16
 y = 168
 w = 16
 h = 156
-pic = "picture-0426"
+pic = "picture-0432"
 
 [[component]]
 name = "bg17"
@@ -167,7 +167,7 @@ x = 768
 y = 168
 w = 16
 h = 156
-pic = "picture-0427"
+pic = "picture-0433"
 
 [[component]]
 name = "bg18"
@@ -176,7 +176,7 @@ x = 0
 y = 348
 w = 800
 h = 6
-pic = "picture-0428"
+pic = "picture-0434"
 
 [[component]]
 name = "bg19"
@@ -185,43 +185,43 @@ x = 0
 y = 354
 w = 800
 h = 126
-pic = "picture-0414"
+pic = "picture-0420"
 
 [[component]]
 name = "b1"
 type = "button"
 sta = 2
-pic = "picture-0470"
+pic = "picture-0476"
 txt = ""
 x = 8
 y = 360
 w = 385
 h = 57
-pic2 = "picture-0470"
+pic2 = "picture-0476"
 
 [[component]]
 name = "b2"
 type = "button"
 sta = 2
-pic = "picture-0471"
+pic = "picture-0477"
 txt = ""
 x = 407
 y = 360
 w = 385
 h = 57
-pic2 = "picture-0471"
+pic2 = "picture-0477"
 
 [[component]]
 name = "b0"
 type = "button"
 sta = 2
-pic = "picture-0472"
+pic = "picture-0478"
 txt = ""
 x = 8
 y = 426
 w = 174
 h = 51
-pic2 = "picture-0472"
+pic2 = "picture-0478"
 
 [[component]]
 name = "loc_date"

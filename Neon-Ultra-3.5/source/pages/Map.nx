@@ -314,7 +314,7 @@ on fxtimer.timer:
   {
     mapdraw.val=0
     mapoff.val=0
-    pic 0,0,330
+    pic 0,0,332
     xstr 6,mapban.val,468,62,67,67,0,0,0,3,"AB"
     xstr 6,mapban.val,468,62,67,11224,0,0,0,3,"CD"
     xstr 92,mapban.val,190,62,67,44162,0,0,0,3,"E"
@@ -417,7 +417,7 @@ on fxtimer.timer:
     strlen mapsun.txt,maplong.val
     if(mapkind.val==0)
     {
-      pic 0,0,330
+      pic 0,0,332
     }
     if(mapkind.val==1&&mapsun.txt!="D")
     {
@@ -425,7 +425,7 @@ on fxtimer.timer:
     }
     if(mapkind.val==1&&mapsun.txt=="D")
     {
-      mapp.val=mappic.val+331
+      mapp.val=mappic.val+333
       pic 0,0,mapp.val
     }
     if(mapkind.val==3)
@@ -461,7 +461,7 @@ on fxtimer.timer:
     }
     if(mapkind.val<2&&maplong.val>1)
     {
-      mapp.val=mappic.val+331
+      mapp.val=mappic.val+333
       mapi.val=0
       while(mapi.val<64)
       {

@@ -20,37 +20,37 @@ pic = "picture-0302"
 name = "b1"
 type = "button"
 sta = 2
-pic = "picture-0323"
-txt = ""
-x = 5
-y = 204
-w = 231
-h = 32
-pic2 = "picture-0323"
-
-[[component]]
-name = "b2"
-type = "button"
-sta = 2
 pic = "picture-0324"
 txt = ""
-x = 244
+x = 5
 y = 204
 w = 231
 h = 32
 pic2 = "picture-0324"
 
 [[component]]
-name = "b0"
+name = "b2"
 type = "button"
 sta = 2
 pic = "picture-0325"
+txt = ""
+x = 244
+y = 204
+w = 231
+h = 32
+pic2 = "picture-0325"
+
+[[component]]
+name = "b0"
+type = "button"
+sta = 2
+pic = "picture-0326"
 txt = ""
 x = 5
 y = 241
 w = 104
 h = 29
-pic2 = "picture-0325"
+pic2 = "picture-0326"
 
 [[component]]
 name = "loc_date"

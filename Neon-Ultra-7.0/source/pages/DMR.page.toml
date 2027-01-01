@@ -59,7 +59,7 @@ x = 0
 y = 78
 w = 160
 h = 336
-pic = "picture-0323"
+pic = "picture-0329"
 
 [[component]]
 name = "bg6"
@@ -68,7 +68,7 @@ x = 464
 y = 78
 w = 16
 h = 42
-pic = "picture-0324"
+pic = "picture-0330"
 
 [[component]]
 name = "bg7"
@@ -77,7 +77,7 @@ x = 784
 y = 78
 w = 16
 h = 336
-pic = "picture-0325"
+pic = "picture-0331"
 
 [[component]]
 name = "bg8"
@@ -86,7 +86,7 @@ x = 160
 y = 120
 w = 624
 h = 168
-pic = "picture-0326"
+pic = "picture-0332"
 
 [[component]]
 name = "bg9"
@@ -95,7 +95,7 @@ x = 160
 y = 312
 w = 624
 h = 6
-pic = "picture-0327"
+pic = "picture-0333"
 
 [[component]]
 name = "bg10"
@@ -104,7 +104,7 @@ x = 0
 y = 414
 w = 800
 h = 66
-pic = "picture-0328"
+pic = "picture-0334"
 
 [[component]]
 name = "p0"

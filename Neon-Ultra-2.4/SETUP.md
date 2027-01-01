@@ -68,8 +68,12 @@ Dashboard → Configuration (`http://<hotspot>/admin/configure.php`):
 
 ## 3. Install the helper on the hotspot — the script
 
-Unzip the theme folder on your computer; the script lives in `host/` next to the helper
-files (`neon-ultra-install.sh`, `neon-ultra`, …).
+Getting the files: on the GitHub page of this theme press the green **Code** button →
+**Download ZIP** (or `git clone` the repository), unzip it on your computer, and open the
+`host/` folder of your size — e.g. `Neon-Ultra-5.0/host/` for the 5.0" theme. The script
+lives there next to the helper files (`neon-ultra-install.sh`, `neon-ultra`, …) and has to
+be run from that folder. (The ZIP holds all seven sizes and their sources, so it is large;
+this step only needs that one `host/` folder.)
 
 ### Linux, macOS, WSL
 ```

@@ -14,7 +14,7 @@ x = 0
 y = 0
 w = 240
 h = 60
-pic = "picture-0374"
+pic = "picture-0380"
 
 [[component]]
 name = "bg1"
@@ -23,7 +23,7 @@ x = 240
 y = 0
 w = 304
 h = 48
-pic = "picture-0375"
+pic = "picture-0381"
 
 [[component]]
 name = "bg2"
@@ -32,7 +32,7 @@ x = 544
 y = 0
 w = 256
 h = 60
-pic = "picture-0376"
+pic = "picture-0382"
 
 [[component]]
 name = "bg3"
@@ -41,7 +41,7 @@ x = 240
 y = 48
 w = 304
 h = 12
-pic = "picture-0377"
+pic = "picture-0383"
 
 [[component]]
 name = "bg4"
@@ -50,7 +50,7 @@ x = 0
 y = 60
 w = 800
 h = 18
-pic = "picture-0378"
+pic = "picture-0384"
 
 [[component]]
 name = "bg5"
@@ -59,7 +59,7 @@ x = 192
 y = 78
 w = 416
 h = 12
-pic = "picture-0379"
+pic = "picture-0385"
 
 [[component]]
 name = "bg6"
@@ -68,7 +68,7 @@ x = 144
 y = 102
 w = 112
 h = 114
-pic = "picture-0380"
+pic = "picture-0386"
 
 [[component]]
 name = "bg7"
@@ -77,7 +77,7 @@ x = 416
 y = 102
 w = 160
 h = 24
-pic = "picture-0381"
+pic = "picture-0387"
 
 [[component]]
 name = "bg8"
@@ -86,7 +86,7 @@ x = 256
 y = 126
 w = 400
 h = 96
-pic = "picture-0382"
+pic = "picture-0388"
 
 [[component]]
 name = "bg9"
@@ -95,7 +95,7 @@ x = 240
 y = 222
 w = 320
 h = 48
-pic = "picture-0383"
+pic = "picture-0389"
 
 [[component]]
 name = "bg10"
@@ -104,7 +104,7 @@ x = 192
 y = 270
 w = 416
 h = 30
-pic = "picture-0384"
+pic = "picture-0390"
 
 [[component]]
 name = "bg11"
@@ -113,7 +113,7 @@ x = 0
 y = 366
 w = 800
 h = 60
-pic = "picture-0385"
+pic = "picture-0391"
 
 [[component]]
 name = "bg12"
@@ -122,7 +122,7 @@ x = 128
 y = 426
 w = 560
 h = 18
-pic = "picture-0386"
+pic = "picture-0392"
 
 [[component]]
 name = "bg13"
@@ -131,7 +131,7 @@ x = 560
 y = 444
 w = 48
 h = 30
-pic = "picture-0387"
+pic = "picture-0393"
 
 [[component]]
 name = "bg14"
@@ -140,7 +140,7 @@ x = 272
 y = 450
 w = 256
 h = 18
-pic = "picture-0388"
+pic = "picture-0394"
 
 [[component]]
 name = "bg15"
@@ -149,7 +149,7 @@ x = 0
 y = 474
 w = 800
 h = 6
-pic = "picture-0389"
+pic = "picture-0395"
 
 [[component]]
 name = "host"

@@ -23,7 +23,7 @@ x = 240
 y = 0
 w = 304
 h = 48
-pic = "picture-0415"
+pic = "picture-0421"
 
 [[component]]
 name = "bg2"
@@ -41,7 +41,7 @@ x = 240
 y = 48
 w = 304
 h = 12
-pic = "picture-0449"
+pic = "picture-0455"
 
 [[component]]
 name = "bg4"
@@ -59,7 +59,7 @@ x = 0
 y = 78
 w = 16
 h = 270
-pic = "picture-0450"
+pic = "picture-0456"
 
 [[component]]
 name = "bg6"
@@ -68,7 +68,7 @@ x = 16
 y = 78
 w = 160
 h = 36
-pic = "picture-0451"
+pic = "picture-0457"
 
 [[component]]
 name = "bg7"
@@ -77,7 +77,7 @@ x = 208
 y = 78
 w = 64
 h = 42
-pic = "picture-0405"
+pic = "picture-0411"
 
 [[component]]
 name = "bg8"
@@ -86,7 +86,7 @@ x = 784
 y = 78
 w = 16
 h = 270
-pic = "picture-0452"
+pic = "picture-0458"
 
 [[component]]
 name = "bg9"
@@ -95,7 +95,7 @@ x = 16
 y = 120
 w = 768
 h = 12
-pic = "picture-0407"
+pic = "picture-0413"
 
 [[component]]
 name = "bg10"
@@ -104,7 +104,7 @@ x = 16
 y = 132
 w = 768
 h = 6
-pic = "picture-0453"
+pic = "picture-0459"
 
 [[component]]
 name = "bg11"
@@ -113,7 +113,7 @@ x = 352
 y = 144
 w = 96
 h = 18
-pic = "picture-0446"
+pic = "picture-0452"
 
 [[component]]
 name = "bg12"
@@ -122,7 +122,7 @@ x = 160
 y = 162
 w = 480
 h = 168
-pic = "picture-0454"
+pic = "picture-0460"
 
 [[component]]
 name = "bg13"
@@ -131,7 +131,7 @@ x = 0
 y = 348
 w = 800
 h = 6
-pic = "picture-0455"
+pic = "picture-0461"
 
 [[component]]
 name = "bg14"
@@ -140,43 +140,43 @@ x = 0
 y = 354
 w = 800
 h = 126
-pic = "picture-0414"
+pic = "picture-0420"
 
 [[component]]
 name = "b1"
 type = "button"
 sta = 2
-pic = "picture-0479"
+pic = "picture-0485"
 txt = ""
 x = 8
 y = 360
 w = 385
 h = 57
-pic2 = "picture-0479"
+pic2 = "picture-0485"
 
 [[component]]
 name = "b2"
 type = "button"
 sta = 2
-pic = "picture-0480"
+pic = "picture-0486"
 txt = ""
 x = 407
 y = 360
 w = 385
 h = 57
-pic2 = "picture-0480"
+pic2 = "picture-0486"
 
 [[component]]
 name = "b0"
 type = "button"
 sta = 2
-pic = "picture-0481"
+pic = "picture-0487"
 txt = ""
 x = 8
 y = 426
 w = 174
 h = 51
-pic2 = "picture-0481"
+pic2 = "picture-0487"
 
 [[component]]
 name = "loc_date"

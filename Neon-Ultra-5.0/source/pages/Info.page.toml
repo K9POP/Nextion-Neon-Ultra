@@ -41,7 +41,7 @@ x = 240
 y = 48
 w = 304
 h = 12
-pic = "picture-0365"
+pic = "picture-0371"
 
 [[component]]
 name = "bg4"
@@ -50,7 +50,7 @@ x = 0
 y = 60
 w = 800
 h = 18
-pic = "picture-0366"
+pic = "picture-0372"
 
 [[component]]
 name = "bg5"
@@ -59,7 +59,7 @@ x = 0
 y = 78
 w = 800
 h = 24
-pic = "picture-0367"
+pic = "picture-0373"
 
 [[component]]
 name = "bg6"
@@ -68,7 +68,7 @@ x = 0
 y = 102
 w = 448
 h = 264
-pic = "picture-0368"
+pic = "picture-0374"
 
 [[component]]
 name = "bg7"
@@ -77,7 +77,7 @@ x = 784
 y = 102
 w = 16
 h = 264
-pic = "picture-0369"
+pic = "picture-0375"
 
 [[component]]
 name = "bg8"
@@ -86,7 +86,7 @@ x = 448
 y = 138
 w = 96
 h = 42
-pic = "picture-0370"
+pic = "picture-0376"
 
 [[component]]
 name = "bg9"
@@ -95,7 +95,7 @@ x = 448
 y = 204
 w = 208
 h = 144
-pic = "picture-0371"
+pic = "picture-0377"
 
 [[component]]
 name = "bg10"
@@ -104,7 +104,7 @@ x = 656
 y = 228
 w = 128
 h = 90
-pic = "picture-0372"
+pic = "picture-0378"
 
 [[component]]
 name = "bg11"
@@ -113,7 +113,7 @@ x = 0
 y = 366
 w = 800
 h = 114
-pic = "picture-0373"
+pic = "picture-0379"
 
 [[component]]
 name = "b0"
@@ -144,25 +144,25 @@ xcen = 0
 name = "b1"
 type = "button"
 sta = 2
-pic = "picture-0485"
+pic = "picture-0491"
 txt = ""
 x = 198
 y = 426
 w = 164
 h = 51
-pic2 = "picture-0485"
+pic2 = "picture-0491"
 
 [[component]]
 name = "b2"
 type = "button"
 sta = 2
-pic = "picture-0486"
+pic = "picture-0492"
 txt = ""
 x = 372
 y = 426
 w = 163
 h = 51
-pic2 = "picture-0486"
+pic2 = "picture-0492"
 
 [[component]]
 name = "loc_date"
