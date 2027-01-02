@@ -1,0 +1,9 @@
+# LF everywhere, also in a clone on Windows: the shell scripts do not run with CRLF.
+* text=auto eol=lf
+*.sh text eol=lf
+*.ps1 text eol=lf
+
+*.tft binary
+*.hmi binary
+*.png binary
+*.gif binary

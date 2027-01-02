@@ -80,22 +80,26 @@ this step only needs that one `host/` folder.)
 cd host
 bash k9pop-nextion-helper.sh
 Hotspot IP address: 192.168.x.x
+SSH login name on the hotspot [pi-star]:
 Does the hotspot still have the default SSH password (raspberry)? [Y/n]
 ```
 (Or `bash k9pop-nextion-helper.sh 192.168.x.x`. Enter = default password; `n` = it asks
-for the password, typed hidden.)
+for the password, typed hidden. Login name: Enter keeps `pi-star`; on WPSD type `wpsd` or the
+name you chose — then it asks for the password straight away.)
 
 ### Windows (PowerShell, built-in OpenSSH)
 ```
 cd host
 powershell -ExecutionPolicy Bypass -File .\k9pop-nextion-helper.ps1
 Hotspot IP address: 192.168.x.x
+SSH login name on the hotspot [pi-star]:
 ```
-Windows OpenSSH cannot reuse a login: it asks for the password a few times (2–4).
+Windows OpenSSH cannot reuse a login: it asks for the password for every connection, up to
+seven times. On WPSD `sudo` may ask for it as well.
 
 **What the script does** (identical in both versions):
-- asks for the hotspot's IP and (Linux) whether the password is still `raspberry`,
-- logs in as `pi-star` (another name: `K9POP_USER=myuser` / `$env:K9POP_USER='myuser'`),
+- asks for the hotspot's IP, the SSH login name and (Linux) the password,
+- logs in with that name (to skip the question: `K9POP_USER=myuser` / `$env:K9POP_USER='myuser'`),
 - finds out what the hotspot runs (Pi-Star / WPSD / Pi-Star OS → refused),
 - copies the helper files to `/tmp/k9pop-nextion-helper` on the hotspot,
 - runs `sudo sh neon-ultra-install.sh --host pistar|wpsd`: installs `/usr/local/sbin/neon-ultra`,
@@ -139,12 +143,15 @@ The log of the helper: `journalctl -t neon-ultra -n 50`.
 ## Removing it
 
 ```
+sudo mount -o remount,rw /                                   # Pi-Star only: its card is read-only
 sudo systemctl disable --now neon-ultra-host.service
 sudo systemctl disable --now neon-ultra-lastheard.timer neon-ultra-linked.timer neon-ultra-timezone.timer
 sudo systemctl disable --now neon-ultra-taps.service         # WPSD only
 sudo rm -f /usr/local/sbin/neon-ultra /usr/local/sbin/neon-ultra-taps /etc/neon-ultra.conf
+sudo rm -f /usr/local/share/neon-ultra-maps.json
 sudo rm -f /etc/systemd/system/neon-ultra-*
 sudo systemctl daemon-reload
+sync; sudo mount -o remount,ro /                             # Pi-Star only
 ```
 (the theme on the screen keeps working without the helper — only linking and the last callers
 need it.)

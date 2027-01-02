@@ -5,7 +5,8 @@ not to run a script. Do it from a terminal on your computer, in the **`host/`** 
 the theme (where `neon-ultra-install.sh` and `neon-ultra` are).
 
 Replace `<HOTSPOT-IP>` with your hotspot's address. Login `pi-star`, password `raspberry`
-unless you changed it (WPSD makes you change it at setup). The first three steps are
+unless you changed it. **On WPSD** replace `pi-star` in every command below with your own login
+name (`wpsd`, or the one you chose at setup). `ssh -t` lets `sudo` ask for its password. The first three steps are
 the same for WPSD and Pi-Star; the installer finds out which it is (or say it with
 `--host wpsd` / `--host pistar`).
 
@@ -23,7 +24,7 @@ use any SFTP/SCP tool, e.g. WinSCP, into `/tmp/neon-ultra`.)
 ## 2. Run the installer on the hotspot
 
 ```
-ssh pi-star@<HOTSPOT-IP> 'cd /tmp/neon-ultra && sudo sh neon-ultra-install.sh'
+ssh -t pi-star@<HOTSPOT-IP> 'cd /tmp/neon-ultra && sudo sh neon-ultra-install.sh'
 ```
 It asks nothing if it recognises the hotspot (WPSD / Pi-Star). It installs:
 - `/usr/local/sbin/neon-ultra`
@@ -37,7 +38,7 @@ If it cannot tell what the hotspot runs: `sudo sh neon-ultra-install.sh --host w
 ## 3. Check
 
 ```
-ssh pi-star@<HOTSPOT-IP> 'sudo /usr/local/sbin/neon-ultra check'
+ssh -t pi-star@<HOTSPOT-IP> 'sudo /usr/local/sbin/neon-ultra check'
 ```
 Expect a line for the hotspot kind (`WPSD Palisade` / `WPSD` / `Pi-Star`), `links by`,
 `answers go to` (`/dev/ttyNextionDriver` on Pi-Star, `mqtt://…` on WPSD Palisade), the
@@ -49,7 +50,7 @@ WPSD Palisade's display driver does not run the screen's commands by itself; a s
 service listens for them:
 
 ```
-ssh pi-star@<HOTSPOT-IP> 'sudo install -m 755 /tmp/neon-ultra/neon-ultra-taps /usr/local/sbin/neon-ultra-taps &&
+ssh -t pi-star@<HOTSPOT-IP> 'sudo install -m 755 /tmp/neon-ultra/neon-ultra-taps /usr/local/sbin/neon-ultra-taps &&
   sudo install -m 644 /tmp/neon-ultra/neon-ultra-taps.service /etc/systemd/system/neon-ultra-taps.service &&
   sudo systemctl daemon-reload && sudo systemctl enable neon-ultra-taps.service &&
   sudo systemctl restart neon-ultra-taps.service'
@@ -60,12 +61,12 @@ If the screen says `LOGIN REFUSED`, the WPSD dashboard login goes into
 `/etc/neon-ultra.conf`:
 
 ```
-ssh pi-star@<HOTSPOT-IP> "sudo sh -c 'cat >> /etc/neon-ultra.conf'"
+ssh -t pi-star@<HOTSPOT-IP> "sudo sh -c 'cat >> /etc/neon-ultra.conf'"
 # add:
 #   [api]
 #   User=yourdashboarduser
 #   Password=yourdashboardpassword
-ssh pi-star@<HOTSPOT-IP> 'sudo chmod 600 /etc/neon-ultra.conf'
+ssh -t pi-star@<HOTSPOT-IP> 'sudo chmod 600 /etc/neon-ultra.conf'
 ```
 
 ## 5. The hotspot's own settings
@@ -90,7 +91,7 @@ sudo /usr/local/sbin/neon-ultra say HELLO            # write a text on the home 
 ## 7. Removing it again
 
 ```
-ssh pi-star@<HOTSPOT-IP> 'sudo systemctl disable --now neon-ultra-host.service
+ssh -t pi-star@<HOTSPOT-IP> 'sudo systemctl disable --now neon-ultra-host.service
   sudo systemctl disable --now neon-ultra-lastheard.timer neon-ultra-linked.timer neon-ultra-timezone.timer
   sudo systemctl disable --now neon-ultra-taps.service
   sudo rm -f /usr/local/sbin/neon-ultra /usr/local/sbin/neon-ultra-taps /etc/neon-ultra.conf

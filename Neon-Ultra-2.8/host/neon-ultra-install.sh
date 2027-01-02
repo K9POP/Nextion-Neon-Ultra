@@ -5,8 +5,8 @@
 #   sudo sh neon-ultra-install.sh --host pistar      says it: wpsd or pistar
 #
 # It puts the helper into /usr/local/sbin, its units into /etc/systemd/system and its settings into /etc/neon-ultra.conf, and
-# starts it.  Settings that are there already stay as they are.  It does not touch any settings of the hotspot itself, so
-# what is left for you, letting the screen start commands, is step 4 in INSTALL.md; this says so at the end.
+# starts it.  Settings that are there already stay as they are.  It does not touch any settings of the hotspot itself.  On
+# WPSD the screen must still be allowed to start commands, step 4 in INSTALL.md; this says so at the end.
 #
 # One thing follows what the hotspot runs: WPSD Palisade keeps its system on UTC, so there the helper sets the system to the
 # time zone of the dashboard, now and after every start.  On Pi-Star the system has it already.  See "Time zone" in INSTALL.md.
@@ -122,4 +122,9 @@ if [ -z "$root" ]; then
     /usr/local/sbin/neon-ultra check || true
 fi
 echo
-echo "Installed. One thing is left: the screen must be allowed to start neon-ultra. See step 4 in INSTALL.md."
+if [ "$kind" = "Pi-Star" ]; then
+    echo "Installed. Pi-Star needs nothing more. If the screen says NO ANSWER, see step 4 in INSTALL.md."
+else
+    echo "Installed. On WPSD the screen must also be allowed to start neon-ultra: k9pop-nextion-helper installs the taps"
+    echo "service for that now. If you run this installer by hand, see step 4 in INSTALL.md."
+fi

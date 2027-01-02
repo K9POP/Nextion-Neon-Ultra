@@ -1,16 +1,17 @@
-# "Show Picture Error!" on the tester's self-compiled Neon-Ultra
+# "Show Picture Error!" on a P-series panel
 
 ## Short answer
 
-- He compiled our K-series project for a **P-series (Intelligent)** or E-series device. We have never built or tested
-  Neon-Ultra for those. They store pictures compressed; K stores them raw.
-- The sheets are **in his tft, with the right numbers**. Some `xpic` crops from a sheet draw and others from the same
-  sheet fail. So this is not a dropped picture or a shifted ID.
+- Symptom: a user compiled the K-series project in the Nextion Editor and flashed it. Wherever the animated lights are
+  drawn, the screen says "Show Picture Error!".
+- The project was compiled for a **P-series (Intelligent)** or E-series device. The normal Neon-Ultra files are not
+  built for those. They store pictures compressed; K stores them raw.
+- The sheets are **in the compiled tft, with the right numbers**. Some `xpic` crops from a sheet draw and others from
+  the same sheet fail. So this is not a dropped picture or a shifted ID.
 - Most likely the P firmware cannot reliably cut small pieces out of our very large compressed sheets. **This is a
   hypothesis**: why one crop fails and another works is not known.
-- Stopgap: switch the lights off in the code (two lines per page, below). Candidate real fix: a P build with much
-  smaller sheets, which has to be tried on his panel.
-- No source file was changed. Nothing was built.
+- Workaround: switch the lights off in the code (two lines per page, below). Candidate real fix: a P build with much
+  smaller sheets. It exists ([Neon-Ultra-5.0-P050](Neon-Ultra-5.0-P050/README.md)) but has not run on a P panel yet.
 
 ## Evidence
 
@@ -18,8 +19,8 @@
 
 | Finding | Evidence |
 |---|---|
-| Compiled for P or E, not K | His log says 524288 bytes of memory. In nxwright's table (`project/screen_models.py`) only P and E Nextion models have that; NX8048K050 and K070 have 8192. |
-| His pictures are compressed | P/E use picture format 4 (compressed), K uses format 0 (raw). That explains 6.2 MB of pictures and a 12.3 MB tft against our 31.3 MB (5.0"/7.0"). The smaller file is not a sign of missing sheets. |
+| Compiled for P or E, not K | The compile log says 524288 bytes of memory. In nxwright's table (`project/screen_models.py`) only P and E Nextion models have that; NX8048K050 and K070 have 8192. |
+| The pictures in that tft are compressed | P/E use picture format 4 (compressed), K uses format 0 (raw). That explains 6.2 MB of pictures and a 12.3 MB tft against our 31.3 MB (5.0"/7.0"). The smaller file is not a sign of missing sheets. |
 | It is the 800x480 layout (5.0" or 7.0" project) | The error boxes in the video sit on the `xpic` coordinates of `Neon-Ultra-5.0/source/pages/MMDVM.nx`. |
 | The errors on the logo come from `xpic` | In the video each new box matches one tick of `fxt0`, by its left edge and by how many letters fit (below). |
 
@@ -53,30 +54,30 @@ in the firmware is a guess.
 
 - The photo shows errors on the RX border, which the video does not. It was taken at another moment (its logo box fits
   tick 1), perhaps with another build.
-- The photo also has errors inside the RX box and by the TEMP row, where I found no matching `xpic` on the home page.
+- The photo also has errors inside the RX box and by the TEMP row, where no matching `xpic` was found on the home page.
 
-### The three clues
+### Other causes checked
 
-1. **P-series memory figure:** yes, this is the key difference.
+1. **Memory figure of the P series:** this is the key difference.
 2. **Sheets dropped, or IDs shifted:** no, see above. The Editor's limit of 622,592 px is exactly 1024 x 608. Our
    800x778 sheet passes on area (622,400) but is higher than 608 rows. Whether height matters at run time is unknown.
-3. **12.3 MB against 29.5 MB:** explained by compression, and the 29.5 MB file is the 3.5" one. I did not recompute the
-   6,195,812 bytes: that script needed approval. It is ready in `/tmp/vidframes/p_size.py` (reads only).
+3. **12.3 MB against 29.5 MB:** explained by compression, and the 29.5 MB file is the 3.5" one. The
+   6,195,812 bytes of pictures in the compile log have not been recomputed.
 
 ## What to do
 
-### 1. Ask the tester
+### 1. Check the panel and the Editor
 
 - The exact model on the back of the panel (`NX8048P050`, `NX8048P070`, `NX8048K050`, ...).
-- The model chosen in the Editor under **Device**, and which project he opened (5.0 or 7.0).
-- Does the Editor's **Debug** simulator show the error too?
+- The model chosen in the Editor under **Device**, and which project is open (5.0 or 7.0).
+- Whether the Editor's **Debug** simulator shows the error too.
 
 **If the panel is a K model:** set Device to that model, or flash our ready `.tft` of that size.
 
 **If it is a P model:** our `.tft` is not the answer. It is built for K and a panel should refuse another model's file.
 Use 2, then 3.
 
-### 2. Stopgap and test: lights off
+### 2. Workaround and test: lights off
 
 In the Nextion Editor, in the code of `fxtimer` on **every page** that has these lines, change
 
@@ -96,7 +97,7 @@ Leave the rest. On a page with only one of the lines, change that one. (In our s
 `DMR.nx` 6400-6401, `WPSD.nx` 18-19.) Every step is inside `if(fxtN>=10) { if(fxtN<20) ...`, so 100 matches none and
 those lights paint nothing. Clock, temperature, callsign and running text are separate code in the same timer and go on.
 
-- Errors gone and the clock on time: the sheet crops are the cause. He has a usable, still theme meanwhile.
+- Errors gone and the clock on time: the sheet crops are the cause, and the theme is usable, without moving lights.
 - A few crops remain that do not use these counters, such as the signal bars on DMR (`DMR.nx` 5622 and 5626).
 - Errors still on the home page: the cause is wider than the sheets, and step 3 will not be enough.
 
@@ -120,7 +121,7 @@ SHEET = getattr(size_cfg, "SHEET", min(1600, 1024, 622592 // DW))
 `size_cfg` is already imported there. K builds stay as they are. In the `size_cfg.py` of a new P folder:
 
 ```python
-MODEL, ROTATION = "NX8048P050", 0   # his exact model
+MODEL, ROTATION = "NX8048P050", 0   # the exact model of the panel
 SHEET = 240                         # rows per sheet; try 240 first, then 128
 ```
 
@@ -130,19 +131,20 @@ SHEET = 240                         # rows per sheet; try 240 first, then 128
   pictures. Asserts stop the build if a piece or the signal bars do not fit, so a height that is too small fails loudly.
 - The generator has to run again. Cutting the PNGs by hand would leave the numbers in every `xpic` wrong.
 - Regenerate with `python3 build.py` in that folder's `tools/`, in the build tree (it needs `fb1/tools`), then make the
-  hmi and tft as usual. Check that the kit accepts a P model: I could not read `fb1/tools`.
+  hmi and tft as usual.
 - If it is still slow, raise `fxtimer.tim` or drop the RX and TX lights on P.
 
-Do not publish it as a fix before he has seen it work.
+It is not a confirmed fix until it has been seen to work on a P panel.
 
-### 4. README
+### 4. Which panels the files are for
 
-Say that the files are for the **K (Enhanced)** models in the table, and that compiling the `.hmi` for a P or E panel is
-untested and currently shows "Show Picture Error!".
+The files are for the **K (Enhanced)** models in the table of the [README](README.md). Compiling the normal `.hmi` for a
+P or E panel is not supported and shows "Show Picture Error!".
 
 ## P050 build
 
-The tester's panel is an NX8048P050. The source changes are made; **nothing has been built or run yet**.
+The panel that showed the error is an NX8048P050. The test build for it is in
+[Neon-Ultra-5.0-P050](Neon-Ultra-5.0-P050/README.md): **built for the P050 device, not yet run on a P panel**.
 
 ### What changed (build tree)
 
@@ -160,10 +162,12 @@ The tester's panel is an NX8048P050. The source changes are made; **nothing has 
 - The next limit is the RSSI bars, rows 102 to 146 of the first sheet. 160 is a round number just above.
 - If the panel unpacks a sheet from its top, one crop costs at most 160 rows instead of 778, about a fifth. With
   480 it would be about three fifths.
-- Price: about 60 sheets instead of 12 (estimate), and one to three more `xpic` for a tall side. Each of those reads a
+- Price: 56 sheets instead of 12, and one to three more `xpic` for a tall side. Each of those reads a
   small sheet.
 
-### What to run
+### Build commands
+
+They run in the build tree, which is not part of this repository.
 
 ```bash
 cd ~/builds/github/wpsd-nextion-fb1
@@ -186,11 +190,9 @@ cmp fb2-5.0/tools/out/pic-anim.png fb2-5.0-kcheck/tools/out/pic-anim.png
 
 ### What to expect
 
-- `checks: OK`, a line `atlas: pictures 303 to ...` with about 60 numbers, and `screen = "NX8048P050"` in
+- `checks: OK`, a line `atlas: pictures 303 to ...` with 56 numbers, and `screen = "NX8048P050"` in
   `$R/app.toml`. `nxwright check` should say 0/0.
 - K check: `diff` shows only the `name` line, `cmp` shows nothing.
-- `fb2-5.0-p050/hmi/fb2-5.0.hmi` and `tft/fb2-5.0.tft*` are copies of the **K** build. Do not send those. Send
-  `fb2-5.0-p050.hmi` and let him compile it in the Nextion Editor, as he did before.
 
 ### Remaining risk
 
@@ -200,7 +202,7 @@ cmp fb2-5.0/tools/out/pic-anim.png fb2-5.0-kcheck/tools/out/pic-anim.png
 - The badge that shows the answer to UNLINK is restored from the page plate, whose pieces are not made smaller. An error
   only there would point to that.
 
-## Still open on our side
+## The 3.5" K build
 
-The current 3.5" build (1024-row sheets) has not been on our own panel. Flash it once. This report says nothing against
-it: K pictures are raw, and the older 1600-row sheets worked.
+The previous 3.5" build (1600-row sheets) ran on our own panel. The current one (1024-row sheets) has not been flashed to
+it yet. This report says nothing against it: K pictures are raw, and the larger sheets worked.

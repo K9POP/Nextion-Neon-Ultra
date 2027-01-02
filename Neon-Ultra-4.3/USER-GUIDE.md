@@ -1,6 +1,6 @@
 # Neon-Ultra 4.3" — how to use the screen
 
-The theme is a set of pages. Almost everything is a tap: **tap a tile to open its mode,
+The theme is a set of pages. Almost everything is a tap: **tap a tile to open its selector,
 tap the same spot at the bottom to go back.** Nothing on the screen changes your hotspot's
 settings by itself — it sends a short command to the helper (`neon-ultra`) on the hotspot,
 and the helper does the work and writes the answer back on the screen.
@@ -10,10 +10,10 @@ and the helper does the work and writes the answer back on the screen.
 | Page | How you get there | What it shows |
 |---|---|---|
 | **MMDVM** (home) | the hotspot always starts here | clock + date, hotspot callsign, your last caller, mode tiles |
-| **D-Star / DMR / YSF / P25 / NXDN / POCSAG / M17** | tap the mode's tile on the home page | the last transmission on that mode |
+| **D-Star / DMR / YSF / P25 / NXDN / POCSAG / M17** | opens by itself when a call on that mode arrives | the last transmission on that mode |
 | **Selectors** (`Sel…` — one per linkable mode) | tap a mode's tile on the home page | wheels to pick a reflector / room / talkgroup, and LINK · UNLINK · HOME |
 | **Callers** (Last Callers) | tap **Last Heard** on the home page | the last four callers |
-| **Info** | its button / page | credits, mode names, temperatures, Restart buttons |
+| **Info** | its button / page | credits, mode names, Restart buttons |
 | **WPSD** (boot) | at power-on only | `Detecting MMDVM…` → the software the hotspot runs |
 
 ## Home page (MMDVM)
@@ -24,7 +24,7 @@ and the helper does the work and writes the answer back on the screen.
   - **tap** a tile → opens that mode's **selector** (POCSAG has none — nothing to link).
   - a tile **swirls / lights up** while that mode is linked.
 - **Last Heard** (the button beside the tiles) → opens the **Callers** page.
-- **Unlink Reflector** → unlinks **every** mode that is linked, in one go. DMR is left
+- **Unlink Reflector** → unlinks the linked mode (the last one heard, if several are). DMR is left
   alone (it has no reflector — unlink its talkgroup from the DMR page).
   The answer is shown on the button: `D-STAR UNLINKED`, `M17 UNLINKED`,
   `2 MODES LINKED` (not clear which one you are on — unlink from the mode's page),
@@ -34,7 +34,7 @@ and the helper does the work and writes the answer back on the screen.
 
 ## Mode pages (the last transmission on that mode)
 
-Tap a mode tile → the page opens; the last transmission is already written on it:
+The page opens by itself when a call on that mode arrives, with the transmission written on it:
 
 | Mode | What you see |
 |---|---|
@@ -92,7 +92,7 @@ Four rows, newest first, **without your own callsign**:
 
 - **Credits** — the hotspot's software and its maker, e.g. `WPSD Palisade by W0CHP`,
   `Pi-Star by MW0MWZ`, filled in by the helper at boot.
-- The digital mode names, temperatures (CPU / radio), CPU load, disk, etc.
+- The digital mode names.
 - **Restart Display** and **Restart Radio** — two buttons at the bottom.
   A finger can hit them by mistake, so they take **two taps**: the first makes the button
   say **`Tap again`**, the second one restarts `nextiondriver` (the screen driver) or

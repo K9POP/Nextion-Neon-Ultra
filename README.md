@@ -34,7 +34,7 @@ hotspot. It is what makes the screen able to:
 - look up the **caller's map** (your callsign, their grid, the distance).
 
 **Without the helper:** the selector and Unlink buttons answer `NO ANSWER`, Last Callers stays
-empty, the clock shows UTC, the map says `NO MAPS`. Install steps (Linux, macOS, WSL, Windows)
+empty, the clock shows UTC, the map says `NO ANSWER`. Install steps (Linux, macOS, WSL, Windows)
 are under **In short** below.
 
 ### What Neon-Ultra is
@@ -66,13 +66,14 @@ sizes have their own `previews/`).
 | 2.4" | NX3224K024 | [Neon-Ultra-2.4.tft](Neon-Ultra-2.4/tft/Neon-Ultra-2.4.tft) | not yet | [SETUP](Neon-Ultra-2.4/SETUP.md) · [manual](Neon-Ultra-2.4/SETUP-MANUAL.md) · [guide](Neon-Ultra-2.4/USER-GUIDE.md) |
 | 2.8" | NX3224K028 | [Neon-Ultra-2.8.tft](Neon-Ultra-2.8/tft/Neon-Ultra-2.8.tft) | not yet | [SETUP](Neon-Ultra-2.8/SETUP.md) · [manual](Neon-Ultra-2.8/SETUP-MANUAL.md) · [guide](Neon-Ultra-2.8/USER-GUIDE.md) |
 | 3.2" | NX4024K032 | [Neon-Ultra-3.2.tft](Neon-Ultra-3.2/tft/Neon-Ultra-3.2.tft) | not yet | [SETUP](Neon-Ultra-3.2/SETUP.md) · [manual](Neon-Ultra-3.2/SETUP-MANUAL.md) · [guide](Neon-Ultra-3.2/USER-GUIDE.md) |
-| 3.5" | NX4832K035 | [Neon-Ultra-3.5.tft](Neon-Ultra-3.5/tft/Neon-Ultra-3.5.tft) | **yes** | [SETUP](Neon-Ultra-3.5/SETUP.md) · [manual](Neon-Ultra-3.5/SETUP-MANUAL.md) · [guide](Neon-Ultra-3.5/USER-GUIDE.md) |
+| 3.5" | NX4832K035 | [Neon-Ultra-3.5.tft](Neon-Ultra-3.5/tft/Neon-Ultra-3.5.tft) | **previous build: yes**; this build: not yet | [SETUP](Neon-Ultra-3.5/SETUP.md) · [manual](Neon-Ultra-3.5/SETUP-MANUAL.md) · [guide](Neon-Ultra-3.5/USER-GUIDE.md) |
 | 4.3" | NX4827K043 | [Neon-Ultra-4.3.tft](Neon-Ultra-4.3/tft/Neon-Ultra-4.3.tft) | not yet | [SETUP](Neon-Ultra-4.3/SETUP.md) · [manual](Neon-Ultra-4.3/SETUP-MANUAL.md) · [guide](Neon-Ultra-4.3/USER-GUIDE.md) |
 | 5.0" | NX8048K050 | [Neon-Ultra-5.0.tft](Neon-Ultra-5.0/tft/Neon-Ultra-5.0.tft) | not yet | [SETUP](Neon-Ultra-5.0/SETUP.md) · [manual](Neon-Ultra-5.0/SETUP-MANUAL.md) · [guide](Neon-Ultra-5.0/USER-GUIDE.md) |
 | 7.0" | NX8048K070 | [Neon-Ultra-7.0.tft](Neon-Ultra-7.0/tft/Neon-Ultra-7.0.tft) | not yet | [SETUP](Neon-Ultra-7.0/SETUP.md) · [manual](Neon-Ultra-7.0/SETUP-MANUAL.md) · [guide](Neon-Ultra-7.0/USER-GUIDE.md) |
 
-> We own one 3.5" panel (NX4832K035). Everything else is built and checked in the simulator only,
-> so we cannot say what the other screens look like on real glass yet.
+> We own one 3.5" panel (NX4832K035). The previous 3.5" build ran on it; the current one, with the
+> pictures of the lights cut smaller, has not been flashed to it yet. Everything else is built and
+> checked in the simulator only, so we cannot say what the other screens look like on real glass yet.
 >
 > **The caller map / globe page is on the 3.5" build only.** The other sizes have the rest:
 > home page, mode pages, the reflectors and talkgroups, Last Callers, Info, the boot page.
@@ -81,7 +82,8 @@ sizes have their own `previews/`).
 
 The `.tft` and `.hmi` files are built for the **K** models named in the table above
 (`NX....K...`). The **P (Intelligent)** and **E** models (`NX....P...`, `NX....E...`) are a
-different series we have not built or tested for — they store pictures compressed. A test
+different series and not supported — they store pictures compressed. There is only one
+P-series 5.0" test build (below), and it is untested on a real panel. A test
 compile of our `.hmi` for a P-series panel showed **"Show Picture Error!"** on the animated
 neon lights (the `xpic` crops from the atlas sheets) and ran them about 8× too slow.
 Details and the evidence: [PICTURE-ERROR.md](PICTURE-ERROR.md).
@@ -94,8 +96,8 @@ If your panel is a P/E model:
 
 - **Static variant (no moving lights):** `5.0` and `7.0` have a `-nolights.hmi` beside the
   normal `.hmi` (`Neon-Ultra-5.0/hmi/Neon-Ultra-5.0-nolights.hmi`,
-  `Neon-Ultra-7.0/hmi/Neon-Ultra-7.0-nolights.hmi`). Same theme and the same text, clock,
-  map and buttons — only the animated lights are switched off (in the code the timer's
+  `Neon-Ultra-7.0/hmi/Neon-Ultra-7.0-nolights.hmi`). Same theme and the same text, clock
+  and buttons — only the animated lights are switched off (in the code the timer's
   `fxt0`/`fxt1` are set to 100 so no light step matches). Open it in Nextion Editor, set
   **Device** to your own panel model, compile and flash.
 - **Same edit by hand:** in every page whose code has `fxt0=fxs0%22` and `fxt1=fxs0%44`
@@ -145,9 +147,10 @@ bash k9pop-nextion-helper.sh 192.168.x.x        # the hotspot's IP address
 ```
 
 It first asks for the **SSH login name on the hotspot** — press Enter to keep `pi-star` (Pi-Star);
-on WPSD type `wpsd` (or the username you chose). Then it asks `Does the hotspot still have
-the default SSH password (raspberry)? [Y/n]` — press Enter for a fresh Pi-Star; on WPSD answer
-`n` and type the password you set (hidden). Then it does
+on WPSD type `wpsd` (or the username you chose). For `pi-star` it then asks `Does the hotspot
+still have the default SSH password (raspberry)? [Y/n]` — press Enter for a fresh Pi-Star, or
+answer `n` and type the password you set (hidden). For any other login name it skips that question
+and asks for the password straight away. Then it does
 everything: copies the helper files to the hotspot, runs the installer with sudo, installs the
 WPSD taps service and prints the check. Another SSH login name than `pi-star`:
 `K9POP_USER=myuser bash k9pop-nextion-helper.sh 192.168.x.x`. If it says "Could not log in",
@@ -170,18 +173,21 @@ SSH login name on the hotspot [pi-star]: wpsd
 (Or with the address on the command line:
 `powershell -ExecutionPolicy Bypass -File .\k9pop-nextion-helper.ps1 192.168.x.x`.)
 
-Windows OpenSSH cannot reuse one login: it asks for the SSH password a few times (2–4) — the
-default is `pi-star` / `raspberry` unless you changed it (WPSD makes you change it). If it says
+Windows OpenSSH cannot reuse one login: it asks for the SSH password for every connection, up to
+seven times, and on WPSD `sudo` may ask for it as well — the default is `pi-star` / `raspberry`
+unless you changed it (WPSD makes you change it). If it says
 `ssh was not found`: Settings → Apps → Optional features → add **OpenSSH Client**. Another
 login name: `$env:K9POP_USER='myuser'; .\k9pop-nextion-helper.ps1 192.168.x.x`.
 
 ### Both systems: check and test
 
 ```
-ssh pi-star@192.168.x.x 'sudo /usr/local/sbin/neon-ultra check'                    # hotspot kind, links by, answers go to
-ssh pi-star@192.168.x.x 'sudo /usr/local/sbin/neon-ultra say HELLO'                # HELLO on the home page, 8 s
-ssh pi-star@192.168.x.x 'sudo /usr/local/sbin/neon-ultra -n link dstar REF030 C'   # dry run, sends nothing
+ssh -t pi-star@192.168.x.x 'sudo /usr/local/sbin/neon-ultra check'                    # hotspot kind, links by, answers go to
+ssh -t pi-star@192.168.x.x 'sudo /usr/local/sbin/neon-ultra say HELLO'                # HELLO on the home page, 8 s
+ssh -t pi-star@192.168.x.x 'sudo /usr/local/sbin/neon-ultra -n link dstar REF030 C'   # dry run, sends nothing
 ```
+
+On WPSD replace `pi-star` with your login name; `-t` lets `sudo` ask for its password.
 
 If the screen says `LOGIN REFUSED`: put the WPSD dashboard login into `/etc/neon-ultra.conf`,
 section `[api]`, `User=` and `Password=` (then `sudo chmod 600 /etc/neon-ultra.conf`). Then tap
@@ -203,8 +209,8 @@ Prefer to type every command yourself? `SETUP-MANUAL.md` in the same folder.
 - **Host name on the boot page** — `WPSD`, `WPSD Palisade` or `Pi-Star`, by itself.
 - **The clock** — local time with its zone name, UTC, and month-first dates in the USA.
 
-Everything that needs the helper also works without it (the screen just cannot link, and
-shows no last callers).
+The rest of the theme works without the helper (the screen just cannot link, and the pages that
+need the helper stay empty).
 
 ## Layout of a size folder
 
@@ -219,12 +225,12 @@ Neon-Ultra-<size>/
   SETUP.md  SETUP-MANUAL.md  USER-GUIDE.md
 ```
 
-`Neon-Ultra-3.5/tools/` additionally holds the scripts that build the theme and the previews;
-the same generator code builds every size (each size's `tools/size_cfg.py` says which panel).
+`Neon-Ultra-3.5/tools/` additionally holds the scripts that build the theme and the previews.
+They import `fb_plate`, which is not in this repository, so they do not run from here alone.
 
 ## Credits and licence
 
-GPL-3.0 — see [LICENSE](LICENSE).
+GPL-3.0 — see [LICENSE](LICENSE). The flag pictures by PD0DIB are **not for commercial purposes**.
 
 MMDVMHost by G4KLX · WPSD by W0CHP · Pi-Star by MW0MWZ · flag pictures by PD0DIB ·
 fonts Jost and Roboto Mono (SIL OFL) · map data from Natural Earth (public domain) ·

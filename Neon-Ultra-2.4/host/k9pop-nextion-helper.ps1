@@ -10,7 +10,8 @@
 # The script finds out by itself whether the hotspot runs WPSD or Pi-Star and installs the
 # right way.  It changes nothing on your computer.  The login is the one you use for SSH
 # on the hotspot: pi-star / raspberry unless you changed it.
-# Windows OpenSSH cannot reuse one login: it will ask for the password a few times (2-4).
+# Windows OpenSSH cannot reuse one login: it asks for the password for every connection, up
+# to seven times.  On WPSD sudo may ask for it as well.
 #
 # Environment: $env:K9POP_USER = another SSH login name than pi-star.
 
@@ -58,7 +59,7 @@ switch ($kind) {
     'wpsd'   { Write-Host 'This hotspot runs WPSD.';   $flag = 'wpsd' }
     default {
         $answer = Read-Host 'What does the hotspot run? Type wpsd or pi-star'
-        $flag = $answer.Trim().ToLower()
+        $flag = $answer.ToLower() -replace '[ -]', ''      # pi-star -> pistar
         if ($flag -notin @('wpsd', 'pistar')) { Write-Host 'Please answer wpsd or pi-star.'; exit 1 }
     }
 }
@@ -78,7 +79,7 @@ $paths = $names | ForEach-Object { Join-Path $Here $_ }
 if ($LASTEXITCODE -ne 0) { Write-Host 'Could not copy the helper files.'; exit 1 }
 
 Write-Host 'Installing ...'
-& ssh "$user@$ip" "cd $rdir && sudo sh ./$($installer.Name) --host $flag"
+& ssh -t "$user@$ip" "cd $rdir && sudo sh ./$($installer.Name) --host $flag"
 $rc = $LASTEXITCODE
 if ($rc -ne 0) { Write-Host "The installer stopped with an error (code $rc). See the lines above."; exit $rc }
 
@@ -96,11 +97,11 @@ if ($flag -eq 'pistar') {
 }
 
 if ($flag -eq 'wpsd') {
-    $taps = (& ssh "$user@$ip" "ls $rdir | grep -E -- '-taps\$' | head -1" | Select-Object -Last 1).Trim()
+    $taps = "$(& ssh "$user@$ip" "ls $rdir | grep -E -- '-taps$' | head -1" | Select-Object -Last 1)".Trim()
     if ($taps) {
         Write-Host "WPSD (MMDVM-Display): installing $taps ..."
         # restart, not "enable --now": after an update the old one is still running, and does not know the new commands
-        & ssh "$user@$ip" "sudo install -m 755 $rdir/$taps /usr/local/sbin/$taps && sudo install -m 644 $rdir/$taps.service /etc/systemd/system/$taps.service && sudo systemctl daemon-reload && sudo systemctl enable $taps.service && sudo systemctl restart $taps.service"
+        & ssh -t "$user@$ip" "sudo install -m 755 $rdir/$taps /usr/local/sbin/$taps && sudo install -m 644 $rdir/$taps.service /etc/systemd/system/$taps.service && sudo systemctl daemon-reload && sudo systemctl enable $taps.service && sudo systemctl restart $taps.service"
         if ($LASTEXITCODE -ne 0) { Write-Host "Could not install $taps (the screen's taps may not work on this WPSD)." }
     }
     Write-Host ''
